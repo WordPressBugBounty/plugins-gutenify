@@ -156,6 +156,20 @@ class Advanced_Search {
 	 * @return int[]
 	 */
 	private static function find_product_ids( $search, $limit ) {
+		// This route is public, so never reveal products the shop itself hides:
+		// password-protected ones and ones excluded from search by catalog visibility.
+		$visible_only = array(
+			'has_password' => false,
+			'tax_query'    => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+				array(
+					'taxonomy' => 'product_visibility',
+					'field'    => 'name',
+					'terms'    => array( 'exclude-from-search' ),
+					'operator' => 'NOT IN',
+				),
+			),
+		);
+
 		$title_matches = get_posts(
 			array(
 				'post_type'      => 'product',
@@ -163,7 +177,7 @@ class Advanced_Search {
 				's'              => $search,
 				'posts_per_page' => $limit,
 				'fields'         => 'ids',
-			)
+			) + $visible_only
 		);
 
 		if ( count( $title_matches ) >= $limit ) {
@@ -184,7 +198,7 @@ class Advanced_Search {
 						'compare' => 'LIKE',
 					),
 				),
-			)
+			) + $visible_only
 		);
 
 		return array_merge( $title_matches, $sku_matches );

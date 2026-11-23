@@ -133,7 +133,7 @@ class Image_Sideload_Queue {
 
 		$post_ids = get_posts(
 			array(
-				'post_type'      => 'any',
+				'post_type'      => self::queued_post_types(),
 				'post_status'    => 'any',
 				'posts_per_page' => $batch_size,
 				'fields'         => 'ids',
@@ -230,6 +230,28 @@ class Image_Sideload_Queue {
 	 */
 	private static function get_secret_token() {
 		return hash_hmac( 'sha256', 'gutenify_image_sideload_queue', wp_salt( 'auth' ) );
+	}
+
+	/**
+	 * Post types the worker looks for flagged posts in.
+	 *
+	 * Not `'any'`: WordPress leaves out every post type registered with
+	 * `exclude_from_search`, which includes `wp_template` and
+	 * `wp_template_part`. Those are flagged on import like any other post
+	 * (see Rest_Demo_Importer_V2::create_post()), so with `'any'` they were
+	 * never selected and kept hot-linking the demo server's images forever.
+	 *
+	 * @return string[]
+	 */
+	private static function queued_post_types() {
+		return array_values(
+			array_unique(
+				array_merge(
+					get_post_types( array( 'exclude_from_search' => false ) ),
+					array( 'wp_template', 'wp_template_part', 'wp_block' )
+				)
+			)
+		);
 	}
 
 	/**

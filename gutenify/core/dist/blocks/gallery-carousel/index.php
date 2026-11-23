@@ -21,8 +21,11 @@ class Gallery_Carousel {
 		$constants = Helpers::plugin_constants();
 		$plugin_main_slug = $constants['plugin_main_slug'];
 
+		// Block attributes are stored post content, so never trust them as-is.
+		$layout = ! empty( $attributes['layout'] ) ? sanitize_html_class( $attributes['layout'] ) : 'layout-1';
+
 		$wrapper_attributes = get_block_wrapper_attributes( array(
-			'class' => esc_attr( implode( ' ', array(  'gutenify--gallery-carousel--' . $attributes['layout'], 'swiper' ) ) )
+			'class' => esc_attr( implode( ' ', array(  'gutenify--gallery-carousel--' . $layout, 'swiper' ) ) )
 		) );
 
 		$block_content = sprintf(
@@ -44,7 +47,7 @@ class Gallery_Carousel {
 					$list_items_markup .= '
 						<div class="gutenify-slider-image-wrapper">
 							<div class="gutenify-slider-content-image featured-image">
-								<img src="' . ( $image['url'] ) . '" />
+								<img src="' . esc_url( $image['url'] ) . '" alt="" />
 							</div>
 						</div>';
 				}
@@ -61,7 +64,7 @@ class Gallery_Carousel {
 					$list_items_markup .= '<div class="gutenify-slider-content-inner-wrapper">';
 				if ( ! empty( $description ) ) {
 					$list_items_markup .= '<div class="gutenify-slider-content clear-fix">
-								<p>' . $description . '</p>
+								<p>' . wp_kses_post( $description ) . '</p>
 							</div>';
 				}
 				// if ( ! empty( $button_text ) ) {

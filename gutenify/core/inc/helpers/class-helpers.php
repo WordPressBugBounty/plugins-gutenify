@@ -231,7 +231,7 @@ class Helpers {
 	private static function find_remote_image_urls( $content, $remote_source ) {
 		$patterns = array(
 			// Any host, but a standard uploads/ path (offloaded media / CDN).
-			'#https?://[^\s"\'\\\\)]+/wp-content/uploads/[^\s"\'\\\\)]+\.(?:png|jpe?g|gif|webp|svg)#i',
+			'#https?://[^\s"\'\\\\)]+/wp-content/uploads/[^\s"\'\\\\)]+\.(?:png|jpe?g|gif|webp|avif|svg)#i',
 		);
 
 		$remote_host = wp_parse_url( $remote_source, PHP_URL_HOST );
@@ -243,7 +243,7 @@ class Helpers {
 
 			if ( $root_domain ) {
 				// Same registrable domain as the source, any path (theme assets, etc).
-				$patterns[] = '#https?://[a-z0-9.-]*' . preg_quote( $root_domain, '#' ) . '/[^\s"\'\\\\)]+\.(?:png|jpe?g|gif|webp|svg)#i';
+				$patterns[] = '#https?://[a-z0-9.-]*' . preg_quote( $root_domain, '#' ) . '/[^\s"\'\\\\)]+\.(?:png|jpe?g|gif|webp|avif|svg)#i';
 			}
 		}
 
@@ -318,6 +318,16 @@ class Helpers {
 		// reused across pages during a full demo import) downloads it once.
 		static $already_sideloaded = array();
 
+		// Core's media_sideload_image() only accepts jpg, jpeg, jpe, png, gif and
+		// webp by default, and rejects anything else as "Invalid image URL". Demo
+		// content also uses .avif (a format WordPress can upload since 6.5), so
+		// allow it for the duration of this loop only.
+		$allow_avif = static function ( $extensions ) {
+			$extensions[] = 'avif';
+			return array_values( array_unique( $extensions ) );
+		};
+		add_filter( 'image_sideload_extensions', $allow_avif );
+
 		foreach ( $urls as $url ) {
 			// Already local (e.g. re-processing already-imported content) — skip.
 			if ( $current_host && wp_parse_url( $url, PHP_URL_HOST ) === $current_host ) {
@@ -350,6 +360,8 @@ class Helpers {
 				$content
 			);
 		}
+
+		remove_filter( 'image_sideload_extensions', $allow_avif );
 
 		return $content;
 	}

@@ -5,7 +5,7 @@ Donate link: https://gutenify.com/
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.9.2
+Stable tag: 1.9.3
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -233,6 +233,12 @@ For support, [go to our support page](https://gutenify.com/product-support/).
 Before updating plugin please check ["our latest release notes"](http://gutenify.com/).
 
 == Changelog ==
+
+= 2026-11-23 - version 1.9.3 =
+* Security: the Gallery Carousel block now escapes each image's URL and description and checks its layout value when it is displayed, so a stored image address can no longer be used to inject a script into the page.
+* Security: the Advanced Search block's live results no longer include password-protected products or products that the shop hides from search.
+* Fixed the Demo Importer leaving images in the demo's header, footer and other templates linked to the demo server instead of downloading them into the Media Library. Template and template part images are now downloaded the same way as page images.
+* Fixed .avif images in demo content never being downloaded. The importer now accepts .avif files.
 
 = 2026-11-19 - version 1.9.2 =
 * Security: updated DOMPurify, the library that sanitizes SVG icons in the editor, to 3.4.18, which fixes several sanitization bypasses.
