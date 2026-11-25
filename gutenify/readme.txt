@@ -5,7 +5,7 @@ Donate link: https://gutenify.com/
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.9.3
+Stable tag: 1.9.4
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -233,6 +233,15 @@ For support, [go to our support page](https://gutenify.com/product-support/).
 Before updating plugin please check ["our latest release notes"](http://gutenify.com/).
 
 == Changelog ==
+
+= 2026-11-24 - version 1.9.4 =
+* Fixed the Popup block (Quick View) printing its CSS as visible text on the page, for example over the product cards of a shop. The block saved its width, height, radius, shadow, background and button hover colours in a style tag, and WordPress removes style tags when a page is saved by a user without the unfiltered_html capability (Authors, Editors, multisite site admins) or by a security plugin. The block now saves these as inline styles, classes and CSS variables. Existing Popup blocks keep working and are updated the next time they are saved. Pages that already show the text are repaired when they are displayed, and the editor opens those blocks without an invalid content message.
+* The Demo Importer now imports the demo's sample products, categories and featured products when WooCommerce is active and the store has no products of its own. Product images are downloaded in the background.
+* The Demo Importer now imports the featured images of the demo's sample posts into the Media Library, so blog sections such as Latest Stories show their images.
+* The Demo Importer now reuses the Shop, Cart, Checkout, My account and Sample Page pages that already exist instead of creating a second copy of each.
+* The Demo Importer now points links that lead to the demo site (menus, buttons and text links) at the matching pages on your own site, and no longer overwrites those changes when images finish downloading.
+* Fixed the Demo Importer removing style tags from imported templates and pages, which printed the block CSS as text.
+* The Demo Importer's background image download now stops after a time limit and continues on the next run, so large demos finish without overlapping runs.
 
 = 2026-11-23 - version 1.9.3 =
 * Security: the Gallery Carousel block now escapes each image's URL and description and checks its layout value when it is displayed, so a stored image address can no longer be used to inject a script into the page.

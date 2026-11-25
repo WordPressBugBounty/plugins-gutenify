@@ -146,20 +146,77 @@ class Image_Sideload_Queue {
 		$processed   = 0;
 		$needs_retry = false;
 		$max_retries = 5;
+		$started     = microtime( true );
 
 		foreach ( $post_ids as $post_id ) {
+			// A product with several photos can take many seconds. Stop starting new
+			// posts after a minute (the next run picks up the rest), and keep the lock
+			// alive while working, so a slow batch never outlives it and lets a second
+			// worker download the same images again.
+			if ( microtime( true ) - $started > 60 ) {
+				$needs_retry = true;
+				break;
+			}
+			set_transient( $lock_key, 1, 2 * MINUTE_IN_SECONDS );
+
 			$post = get_post( $post_id );
 
 			if ( $post ) {
+				// Sample products carry their photos in post meta (see
+				// Rest_Demo_Importer_V2::import_products()), not in their content.
+				$product_images_left = array();
+				$product_images      = get_post_meta( $post_id, self::product_images_key(), true );
+				if ( ! empty( $product_images ) && is_array( $product_images ) ) {
+					$product_images_left = self::sideload_product_images( $post_id, $product_images );
+					if ( $product_images_left ) {
+						update_post_meta( $post_id, self::product_images_key(), $product_images_left );
+					} else {
+						delete_post_meta( $post_id, self::product_images_key() );
+					}
+				}
+
+				// A sample post's featured image is also carried in post meta (see
+				// Rest_Demo_Importer_V2::remember_featured_image()).
+				$featured_image_left = false;
+				$featured_image      = get_post_meta( $post_id, self::featured_image_key(), true );
+				if ( ! empty( $featured_image['src'] ) ) {
+					if ( self::sideload_featured_image( $post_id, $featured_image ) ) {
+						delete_post_meta( $post_id, self::featured_image_key() );
+					} else {
+						$featured_image_left = true;
+					}
+				}
+
 				$new_content = Helpers::sideload_remote_images( $post->post_content, $plugin_main_site_domain );
 
+				// Downloading takes a while, and other import steps (such as fix_links)
+				// may have edited this post meanwhile. Writing back the copy read at the
+				// start would silently undo their changes, so re-read it and apply the
+				// downloads to the current content. The images are already downloaded
+				// (and remembered for this request), so this second pass is quick.
+				// get_post() would return the copy cached when this post was first read in
+				// this request, so clear that cache to see what is really stored now.
+				clean_post_cache( $post_id );
+				$current = get_post( $post_id );
+				if ( $current && $current->post_content !== $post->post_content ) {
+					$post        = $current;
+					$new_content = Helpers::sideload_remote_images( $current->post_content, $plugin_main_site_domain );
+				}
+
 				if ( $new_content !== $post->post_content ) {
+					// This worker runs without a logged-in user, so WordPress
+					// would run its content filter and strip <style> tags
+					// (their text then shows on the page). The content is the
+					// demo's own markup that was already saved, so skip the
+					// filter for this one write and put it back straight after.
+					kses_remove_filters();
 					wp_update_post(
 						array(
 							'ID'           => $post_id,
 							'post_content' => $new_content,
 						)
 					);
+					kses_init();
 				}
 
 				// media_sideload_image() can fail for reasons that are
@@ -168,7 +225,7 @@ class Image_Sideload_Queue {
 				// nothing is left to retry, so a failed attempt gets picked
 				// up again by the next trigger instead of the image being
 				// silently abandoned as remote forever.
-				if ( Helpers::has_remote_images( $new_content, $plugin_main_site_domain ) ) {
+				if ( $product_images_left || $featured_image_left || Helpers::has_remote_images( $new_content, $plugin_main_site_domain ) ) {
 					$attempts = (int) get_post_meta( $post_id, self::attempts_key(), true ) + 1;
 
 					if ( $attempts >= $max_retries ) {
@@ -177,6 +234,7 @@ class Image_Sideload_Queue {
 						// unreachable URL.
 						delete_post_meta( $post_id, self::meta_key() );
 						delete_post_meta( $post_id, self::attempts_key() );
+						delete_post_meta( $post_id, self::featured_image_key() );
 					} else {
 						update_post_meta( $post_id, self::attempts_key(), $attempts );
 						$needs_retry = true;
@@ -230,6 +288,134 @@ class Image_Sideload_Queue {
 	 */
 	private static function get_secret_token() {
 		return hash_hmac( 'sha256', 'gutenify_image_sideload_queue', wp_salt( 'auth' ) );
+	}
+
+	/**
+	 * Post meta key holding a sample product's photos still to download, as a list of
+	 * array( 'src' => url, 'alt' => text ).
+	 *
+	 * @return string
+	 */
+	public static function product_images_key() {
+		$constants = Helpers::plugin_constants();
+
+		return '_' . $constants['plugin_main_function_prefix'] . '_pending_product_images';
+	}
+
+	/**
+	 * Downloads a product's photos into the Media Library: the first becomes the
+	 * featured image, the rest the product gallery.
+	 *
+	 * @param int   $product_id Product ID.
+	 * @param array $images     List of array( 'src' => url, 'alt' => text ).
+	 * @return array The images that could not be downloaded this time.
+	 */
+	private static function sideload_product_images( $product_id, $images ) {
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+
+		$left    = array();
+		$gallery = array_filter( array_map( 'absint', explode( ',', (string) get_post_meta( $product_id, '_product_image_gallery', true ) ) ) );
+		foreach ( $images as $image ) {
+			$attachment_id = media_sideload_image( $image['src'], $product_id, ! empty( $image['alt'] ) ? $image['alt'] : null, 'id' );
+			if ( is_wp_error( $attachment_id ) ) {
+				$left[] = $image;
+				continue;
+			}
+			if ( ! has_post_thumbnail( $product_id ) ) {
+				set_post_thumbnail( $product_id, $attachment_id );
+			} else {
+				$gallery[] = (int) $attachment_id;
+			}
+		}
+		update_post_meta( $product_id, '_product_image_gallery', implode( ',', array_unique( $gallery ) ) );
+
+		return $left;
+	}
+
+	/**
+	 * Post meta key holding a sample post's featured image still to download, as
+	 * array( 'src' => url, 'alt' => text ).
+	 *
+	 * @return string
+	 */
+	public static function featured_image_key() {
+		$constants = Helpers::plugin_constants();
+
+		return '_' . $constants['plugin_main_function_prefix'] . '_pending_featured_image';
+	}
+
+	/**
+	 * Downloads a post's featured image into the Media Library and sets it as the
+	 * thumbnail. A post that already has a thumbnail is left alone.
+	 *
+	 * @param int   $post_id Post ID.
+	 * @param array $image   array( 'src' => url, 'alt' => text ).
+	 * @return bool False when the download failed and should be tried again.
+	 */
+	private static function sideload_featured_image( $post_id, $image ) {
+		if ( has_post_thumbnail( $post_id ) ) {
+			return true;
+		}
+
+		$src = $image['src'];
+		$alt = isset( $image['alt'] ) ? $image['alt'] : '';
+
+		// Posts that share an image reuse one attachment. Posts are usually handled
+		// by separate runs, so look in the Media Library rather than in memory.
+		$attachment_id = self::attachment_by_source( $src );
+
+		if ( ! $attachment_id ) {
+			require_once ABSPATH . 'wp-admin/includes/media.php';
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+			require_once ABSPATH . 'wp-admin/includes/image.php';
+
+			// Demo content also uses .avif, which media_sideload_image() rejects
+			// unless allowed (see Helpers::sideload_remote_images()).
+			$allow_avif = static function ( $extensions ) {
+				$extensions[] = 'avif';
+				return array_values( array_unique( $extensions ) );
+			};
+			add_filter( 'image_sideload_extensions', $allow_avif );
+			$attachment_id = media_sideload_image( $src, $post_id, '' !== $alt ? $alt : null, 'id' );
+			remove_filter( 'image_sideload_extensions', $allow_avif );
+
+			if ( is_wp_error( $attachment_id ) ) {
+				return false;
+			}
+		}
+
+		if ( '' !== $alt && '' === (string) get_post_meta( $attachment_id, '_wp_attachment_image_alt', true ) ) {
+			update_post_meta( $attachment_id, '_wp_attachment_image_alt', wp_slash( $alt ) );
+		}
+
+		set_post_thumbnail( $post_id, $attachment_id );
+
+		return true;
+	}
+
+	/**
+	 * An image already downloaded from this URL. Core records the URL on every
+	 * attachment media_sideload_image() creates.
+	 *
+	 * @param string $src Remote image URL.
+	 * @return int Attachment ID, or 0 when there is none.
+	 */
+	private static function attachment_by_source( $src ) {
+		$ids = get_posts(
+			array(
+				'post_type'      => 'attachment',
+				'post_status'    => 'inherit',
+				'posts_per_page' => 1,
+				'fields'         => 'ids',
+				'meta_key'       => '_source_url', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value'     => $src, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+				'no_found_rows'  => true,
+			)
+		);
+
+		return $ids && wp_attachment_is_image( $ids[0] ) ? (int) $ids[0] : 0;
 	}
 
 	/**

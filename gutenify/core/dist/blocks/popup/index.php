@@ -34,6 +34,37 @@ class Popup {
 	}
 
 	/**
+	 * Put back a <style> tag that WordPress removed from saved content.
+	 *
+	 * Before 1.9.4 this block saved its hover, width, radius, shadow and
+	 * background rules inside a <style> tag. When a user without the
+	 * `unfiltered_html` capability saved the page (Authors, Editors, multisite
+	 * admins) or an import rewrote it, WordPress removed the tag and kept the
+	 * rules as plain text, which then printed over the page. The text always
+	 * sits directly after the block's opening wrapper tag and is made only of
+	 * CSS rules, so wrap it in a <style> tag again when rendering.
+	 *
+	 * @param string $content Rendered block markup.
+	 * @return string
+	 */
+	private static function restore_stripped_style( $content ) {
+		if ( false === strpos( $content, '-quick-view-content-' ) ) {
+			return $content;
+		}
+
+		$pattern = '~(<div[^>]*class="[^"]*\bgutenify-quick-view\b[^"]*"[^>]*>)\s*((?:[.#][^<{}]*\{[^<{}]*\}\s*)+)(?=<)~';
+
+		return preg_replace_callback(
+			$pattern,
+			function ( $matches ) {
+				$css = wp_strip_all_tags( html_entity_decode( $matches[2], ENT_QUOTES, 'UTF-8' ) );
+				return $matches[1] . '<style>' . $css . '</style>';
+			},
+			$content
+		);
+	}
+
+	/**
 	 * save() (see save.js) still emits the complete, already-correct markup —
 	 * trigger button, popup wrapper, and inner blocks via
 	 * `<InnerBlocks.Content />` — for a single, standalone instance of this
@@ -62,6 +93,8 @@ class Popup {
 		if ( '' === $block_client_id || empty( $content ) ) {
 			return $content;
 		}
+
+		$content = self::restore_stripped_style( $content );
 
 		$post_id = 0;
 

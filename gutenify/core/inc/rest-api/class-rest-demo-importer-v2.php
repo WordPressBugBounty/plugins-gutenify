@@ -134,6 +134,10 @@ class Rest_Demo_Importer_V2 {
 			$response_data = self::import_global_styles( $req );
 		} elseif ( 'global_settings' === $type ) {
 			$response_data = self::import_global_settings( $req );
+		} elseif ( 'products' === $type ) {
+			$response_data = self::import_products( $req );
+		} elseif ( 'fix_links' === $type ) {
+			$response_data = self::fix_links( $req );
 		}
 
 		if ( null === $response_data ) {
@@ -176,14 +180,554 @@ class Rest_Demo_Importer_V2 {
 		$created_posts = array();
 		if ( ! empty( $params['data'] ) ) {
 			$demo_posts = $params['data'];
+			$all_slugs  = array();
+			$id_by_slug = array();
 			foreach ( $demo_posts as $demo_post ) {
-				$demo_post                         = (array) $demo_post;
-				$demo_post['theme']                = ! empty( $params['theme'] ) ? $params['theme'] : '';
+				$demo_post = (array) $demo_post;
+				if ( ! empty( $demo_post['post_name'] ) ) {
+					$all_slugs[] = sanitize_title( $demo_post['post_name'] );
+				}
+			}
+			foreach ( $demo_posts as $demo_post ) {
+				$demo_post          = (array) $demo_post;
+				$demo_post['theme'] = ! empty( $params['theme'] ) ? $params['theme'] : '';
+				$slug               = ! empty( $demo_post['post_name'] ) ? sanitize_title( $demo_post['post_name'] ) : '';
+
+				// Pages only: do not create a second Shop, Cart, Checkout or My account
+				// page next to the ones WooCommerce already made (WordPress would
+				// rename the new ones to shop-2, cart-2, ...), and do not create the
+				// "-2" copies some demos carry of a page that is also in the data.
+				if ( 'pages' === $params['type'] ) {
+					$reuse = self::reusable_page_id( $slug, $all_slugs, $id_by_slug );
+					if ( $reuse['id'] ) {
+						if ( $reuse['update'] ) {
+							self::update_existing_page( $reuse['id'], $demo_post );
+						}
+						$created_posts[ $demo_post['ID'] ] = $reuse['id'];
+						if ( $slug ) {
+							$id_by_slug[ $slug ] = $reuse['id'];
+						}
+						continue;
+					}
+				}
+
 				$post_id                           = self::create_post( $demo_post, $types[ $params['type'] ] );
 				$created_posts[ $demo_post['ID'] ] = ( ! is_wp_error( $post_id ) ) ? $post_id : false;
+				if ( $slug && ! is_wp_error( $post_id ) ) {
+					$id_by_slug[ $slug ] = $post_id;
+				}
 			}
 		}
 		return $created_posts;
+	}
+
+	/**
+	 * Decides whether an imported page should reuse a page that already exists.
+	 *
+	 * - A demo page named like a WooCommerce system page (shop, cart, checkout,
+	 *   my-account) reuses WooCommerce's own page and takes over its content.
+	 * - A demo page named "<slug>-<number>" whose "<slug>" page is also in the
+	 *   same demo data is a leftover copy: it maps to the page already imported.
+	 * - A demo page named sample-page reuses WordPress's default Sample Page.
+	 *
+	 * @param string   $slug       Demo page slug.
+	 * @param string[] $all_slugs  Every page slug in this demo's data.
+	 * @param int[]    $id_by_slug New page IDs by slug, for pages created so far.
+	 * @return array{id:int,update:bool}
+	 */
+	private static function reusable_page_id( $slug, $all_slugs, $id_by_slug ) {
+		$none = array(
+			'id'     => 0,
+			'update' => false,
+		);
+		if ( '' === $slug ) {
+			return $none;
+		}
+
+		if ( preg_match( '/^(.+)-\d+$/', $slug, $m ) && in_array( $m[1], $all_slugs, true ) && ! empty( $id_by_slug[ $m[1] ] ) ) {
+			return array(
+				'id'     => (int) $id_by_slug[ $m[1] ],
+				'update' => false,
+			);
+		}
+
+		// WordPress's own default "Sample Page": reuse it instead of adding sample-page-2,
+		// and only replace its content while it is still the untouched default.
+		if ( 'sample-page' === $slug ) {
+			$default = get_page_by_path( 'sample-page' );
+			if ( $default && 'publish' === $default->post_status ) {
+				return array(
+					'id'     => (int) $default->ID,
+					'update' => $default->post_modified_gmt === $default->post_date_gmt,
+				);
+			}
+		}
+
+		if ( function_exists( 'wc_get_page_id' ) ) {
+			$woo_pages = array(
+				'shop'       => 'shop',
+				'cart'       => 'cart',
+				'checkout'   => 'checkout',
+				'my-account' => 'myaccount',
+			);
+			if ( isset( $woo_pages[ $slug ] ) ) {
+				$id = (int) wc_get_page_id( $woo_pages[ $slug ] );
+				if ( $id > 0 && 'page' === get_post_type( $id ) && 'trash' !== get_post_status( $id ) ) {
+					return array(
+						'id'     => $id,
+						'update' => true,
+					);
+				}
+			}
+		}
+
+		return $none;
+	}
+
+	/**
+	 * Replaces the title and content of an existing page with the demo's, queues
+	 * the new content for image download, and leaves the page unflagged so a demo
+	 * reset does not delete a WooCommerce system page.
+	 *
+	 * @param int   $page_id   Existing page ID.
+	 * @param array $demo_post Demo page data.
+	 * @return void
+	 */
+	private static function update_existing_page( $page_id, $demo_post ) {
+		wp_update_post(
+			array(
+				'ID'           => $page_id,
+				'post_title'   => wp_strip_all_tags( (string) $demo_post['post_title'] ),
+				'post_content' => self::clean_demo_content( (string) $demo_post['post_content'] ),
+				'post_status'  => 'publish',
+			)
+		);
+		Image_Sideload_Queue::enqueue_post( $page_id );
+		Image_Sideload_Queue::trigger_async();
+	}
+
+	/**
+	 * Host of the demo server (for example demo.gutenify.com).
+	 *
+	 * @return string
+	 */
+	private static function demo_host() {
+		return (string) wp_parse_url( self::demo_base_url(), PHP_URL_HOST );
+	}
+
+	/**
+	 * Base URL of the demo server, no trailing slash.
+	 *
+	 * @return string
+	 */
+	private static function demo_base_url() {
+		$constants = Helpers::plugin_constants();
+		$base      = ! empty( $constants['demo_import_base_url'] ) ? $constants['demo_import_base_url'] : 'https://demo.' . $constants['plugin_main_site_domain'];
+		return untrailingslashit( $base );
+	}
+
+	/**
+	 * Final import step: turns links that still point at the demo site into links
+	 * to the pages this site now has.
+	 *
+	 * Imported menus, pages and posts keep absolute URLs such as
+	 * https://demo.gutenify.com/<demo>/<theme>/contact/. On a merchant's site those
+	 * lead to the live demo, or to a 404. Each one is resolved against this site's
+	 * own published pages by slug (with a few aliases such as "faq-page" for "faq"
+	 * and "about" for "about-us"), and falls back to the home page so a menu item
+	 * never ends on a 404. Media URLs (wp-content) are left alone: the image
+	 * download queue handles those.
+	 *
+	 * @param \WP_REST_Request $req Request.
+	 * @return array
+	 */
+	public static function fix_links( \WP_REST_Request $req ) {
+		$params    = (array) $req->get_params();
+		$constants = Helpers::plugin_constants();
+		$demo      = sanitize_title( (string) ( ( isset( $params['theme'] ) ? $params['theme'] : '' ) ) );
+		$theme     = wp_get_theme()->get_stylesheet();
+		$host      = self::demo_host();
+		$flag_key  = '_is_' . $constants['plugin_main_function_prefix'] . '_demo_imported';
+
+		if ( '' === $host ) {
+			return array(
+				'success' => true,
+				'noop'    => true,
+			);
+		}
+
+		$ids = get_posts(
+			array(
+				'post_type'   => array( 'wp_navigation', 'page', 'post', 'wp_template', 'wp_template_part' ),
+				'post_status' => 'any',
+				'numberposts' => -1,
+				'fields'      => 'ids',
+				'meta_key'    => $flag_key, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value'  => '1', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			)
+		);
+		// Pages this import reused (WooCommerce's own) are not flagged, so add them.
+		foreach ( array( 'pages', 'posts' ) as $key ) {
+			if ( ! empty( $params['importedData'][ $key ] ) ) {
+				foreach ( (array) $params['importedData'][ $key ] as $new_id ) {
+					if ( absint( $new_id ) ) {
+						$ids[] = absint( $new_id );
+					}
+				}
+			}
+		}
+		$ids = array_values( array_unique( array_map( 'intval', $ids ) ) );
+
+		$slugs = array();
+		foreach ( get_posts(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'numberposts' => -1,
+			)
+		) as $page ) {
+			$slugs[ $page->post_name ] = get_permalink( $page );
+		}
+
+		$changed   = 0;
+		$rewritten = 0;
+		$absolute  = '#https?:(?:\\\\?/){2}' . preg_quote( $host, '#' ) . '((?:\\\\?/[^"\'\s<>)\\\\/]*)*)#i';
+		$segments  = array_filter( array( $demo, $theme ), 'strlen' );
+		$relative  = $segments
+			? '#("url":"|href=")(?:\\\\?/)?((?:' . implode( '|', array_map( 'preg_quote', $segments, array_fill( 0, count( $segments ), '#' ) ) ) . ')(?:\\\\?/[^"]*)?)"#'
+			: '';
+
+		foreach ( $ids as $post_id ) {
+			$post = get_post( $post_id );
+			if ( ! $post || '' === (string) $post->post_content ) {
+				continue;
+			}
+			$content = $post->post_content;
+
+			$new = preg_replace_callback(
+				$absolute,
+				function ( $m ) use ( $slugs, $demo, $theme, &$rewritten ) {
+					$escaped = false !== strpos( $m[0], '\\/' );
+					$path    = trim( str_replace( '\\/', '/', $m[1] ), '/' );
+					$local   = self::localize_demo_path( $path, $slugs, $demo, $theme );
+					if ( null === $local ) {
+						return $m[0];
+					}
+					++$rewritten;
+					return $escaped ? str_replace( '/', '\\/', $local ) : $local;
+				},
+				$content
+			);
+			$new = is_string( $new ) ? $new : $content;
+
+			if ( $relative ) {
+				$new2 = preg_replace_callback(
+					$relative,
+					function ( $m ) use ( $slugs, $demo, $theme, &$rewritten ) {
+						$escaped = false !== strpos( $m[2], '\\/' );
+						$path    = trim( str_replace( '\\/', '/', $m[2] ), '/' );
+						$local   = self::localize_demo_path( $path, $slugs, $demo, $theme );
+						if ( null === $local ) {
+							return $m[0];
+						}
+						++$rewritten;
+						return $m[1] . ( $escaped ? str_replace( '/', '\\/', $local ) : $local ) . '"';
+					},
+					$new
+				);
+				$new  = is_string( $new2 ) ? $new2 : $new;
+			}
+
+			if ( $new !== $content ) {
+				wp_update_post(
+					wp_slash(
+						array(
+							'ID'           => $post_id,
+							'post_content' => $new,
+						)
+					)
+				);
+				++$changed;
+			}
+		}
+
+		return array(
+			'success'         => true,
+			'posts_checked'   => count( $ids ),
+			'posts_changed'   => $changed,
+			'links_rewritten' => $rewritten,
+		);
+	}
+
+	/**
+	 * Resolves a path on the demo site to a URL on this site.
+	 *
+	 * @param string   $path  Path after the demo host, no slashes at the ends.
+	 * @param string[] $slugs Published page permalinks by slug.
+	 * @param string   $demo  Demo slug (for example beautyzen-store).
+	 * @param string   $theme Active theme slug.
+	 * @return string|null Local URL, or null for paths that are not links to pages (files and system paths).
+	 */
+	private static function localize_demo_path( $path, $slugs, $demo, $theme ) {
+		$not_pages = array( 'wp-content', 'wp-json', 'wp-admin', 'wp-includes' );
+		$segs      = array_values( array_filter( explode( '/', $path ), 'strlen' ) );
+		while ( $segs && ( $segs[0] === $demo || $segs[0] === $theme ) ) {
+			array_shift( $segs );
+		}
+		if ( ! $segs ) {
+			return home_url( '/' );
+		}
+		// Files and WordPress system paths are not page links, wherever they sit on
+		// the demo server: demos also use images from other demo sites, for example
+		// "other-demo/wp-content/uploads/...". Rewriting one of those to a page URL
+		// breaks the image before the queue can download it. Page slugs never
+		// contain a dot, so a last segment ending in ".ext" is a file.
+		$last = preg_replace( '/[?#].*$/', '', end( $segs ) );
+		if ( array_intersect( $segs, $not_pages ) || preg_match( '/\.[a-z0-9]{2,5}$/i', $last ) ) {
+			return null;
+		}
+
+		$cand = sanitize_title( $segs[0] );
+		if ( isset( $slugs[ $cand ] ) ) {
+			return $slugs[ $cand ];
+		}
+		$bare = preg_replace( '/-page$/', '', $cand );
+		if ( isset( $slugs[ $bare ] ) ) {
+			return $slugs[ $bare ];
+		}
+		foreach ( $slugs as $slug => $url ) {
+			// about -> about-us, contact -> contact-us, and the reverse.
+			if ( 0 === strpos( $slug, $cand . '-' ) || ( strlen( $slug ) >= 3 && 0 === strpos( $cand, $slug . '-' ) ) ) {
+				return $url;
+			}
+		}
+		if ( in_array( $cand, array( 'shop', 'store', 'products', 'product', 'product-category', 'product-tag' ), true ) && function_exists( 'wc_get_page_permalink' ) ) {
+			return wc_get_page_permalink( 'shop' );
+		}
+		if ( in_array( $cand, array( 'blog', 'journal', 'news', 'articles', 'posts', 'category', 'tag' ), true ) ) {
+			$posts_page = (int) get_option( 'page_for_posts' );
+			if ( $posts_page ) {
+				return get_permalink( $posts_page );
+			}
+			if ( isset( $slugs['journal'] ) ) {
+				return $slugs['journal'];
+			}
+		}
+		return home_url( '/' );
+	}
+
+	/**
+	 * Fetches JSON from a demo site's public WooCommerce Store API.
+	 *
+	 * @param string $url Endpoint URL.
+	 * @return array|null Decoded list, or null when the request or the JSON failed.
+	 */
+	private static function fetch_store_api( $url ) {
+		$response = wp_remote_get( $url, array( 'timeout' => 20 ) );
+		if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+			return null;
+		}
+		$data = json_decode( wp_remote_retrieve_body( $response ), true );
+		return is_array( $data ) ? $data : null;
+	}
+
+	/**
+	 * Imports the demo's sample products, categories and tags.
+	 *
+	 * Demo data carries no products, so they are read from the demo site's public
+	 * WooCommerce Store API. Products are created straight away; their images are
+	 * downloaded afterwards by the background queue (see Image_Sideload_Queue), so
+	 * this request stays fast. Variable products are imported as simple products at
+	 * their listed price. Nothing is imported when WooCommerce is inactive, when the
+	 * store already has products of its own, or when the sample products are already
+	 * there, so running an import twice does not duplicate them.
+	 *
+	 * @param \WP_REST_Request $req Request.
+	 * @return array
+	 */
+	private static function import_products( \WP_REST_Request $req ) {
+		$noop = function ( $reason ) {
+			return array(
+				'success' => true,
+				'noop'    => true,
+				'reason'  => $reason,
+			);
+		};
+		if ( ! class_exists( 'WooCommerce' ) || ! class_exists( 'WC_Product_Simple' ) ) {
+			return $noop( 'WooCommerce is not active' );
+		}
+
+		$params    = (array) $req->get_params();
+		$demo      = sanitize_title( (string) ( ( isset( $params['theme'] ) ? $params['theme'] : '' ) ) );
+		$constants = Helpers::plugin_constants();
+		$prefix    = $constants['plugin_main_function_prefix'];
+		$flag_key  = '_is_' . $prefix . '_demo_imported';
+		if ( '' === $demo ) {
+			return $noop( 'no demo name' );
+		}
+
+		$statuses = array( 'publish', 'draft', 'pending', 'private' );
+		$own      = get_posts(
+			array(
+				'post_type'   => 'product',
+				'post_status' => $statuses,
+				'numberposts' => 1,
+				'fields'      => 'ids',
+				'meta_query'  => array(
+					array(
+						'key'     => $flag_key,
+						'compare' => 'NOT EXISTS',
+					),
+				), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+			)
+		);
+		if ( $own ) {
+			return $noop( 'the store already has its own products' );
+		}
+		$already = get_posts(
+			array(
+				'post_type'   => 'product',
+				'post_status' => $statuses,
+				'numberposts' => 1,
+				'fields'      => 'ids',
+				'meta_key'    => $flag_key, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value'  => '1', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			)
+		);
+		if ( $already ) {
+			return $noop( 'the sample products are already imported' );
+		}
+
+		$base     = self::demo_base_url() . '/' . $demo . '/wp-json/wc/store/v1';
+		$products = array();
+		for ( $page = 1; $page <= 5; $page++ ) {
+			$batch = self::fetch_store_api( $base . '/products?per_page=100&page=' . $page );
+			if ( ! $batch ) {
+				break;
+			}
+			$products = array_merge( $products, $batch );
+			if ( count( $batch ) < 100 ) {
+				break;
+			}
+		}
+		if ( ! $products ) {
+			return $noop( 'the demo has no products' );
+		}
+
+		// The demo's featured products. Home sections such as "Feature
+		// Products" query featured items, so without this flag they render empty.
+		$featured_ids = array();
+		$featured     = self::fetch_store_api( $base . '/products?featured=true&per_page=100' );
+		foreach ( is_array( $featured ) ? $featured : array() as $featured_item ) {
+			if ( isset( $featured_item['id'] ) ) {
+				$featured_ids[ (int) $featured_item['id'] ] = true;
+			}
+		}
+
+		// Categories first, parents before children.
+		$term_by_demo_id = array();
+		$cats            = self::fetch_store_api( $base . '/products/categories?per_page=100' );
+		$cats            = is_array( $cats ) ? $cats : array();
+		for ( $pass = 0; $pass < 4 && $cats; $pass++ ) {
+			foreach ( $cats as $i => $cat ) {
+				$parent_demo = (int) ( ( isset( $cat['parent'] ) ? $cat['parent'] : 0 ) );
+				if ( $parent_demo && ! isset( $term_by_demo_id[ $parent_demo ] ) ) {
+					continue;
+				}
+				$slug = sanitize_title( (string) ( ( isset( $cat['slug'] ) ? $cat['slug'] : '' ) ) );
+				$term = $slug ? term_exists( $slug, 'product_cat' ) : null;
+				if ( ! $term ) {
+					$term = wp_insert_term(
+						wp_strip_all_tags( html_entity_decode( (string) $cat['name'] ) ),
+						'product_cat',
+						array(
+							'slug'   => $slug,
+							'parent' => $parent_demo ? $term_by_demo_id[ $parent_demo ] : 0,
+						)
+					);
+				}
+				if ( ! is_wp_error( $term ) ) {
+					$term_by_demo_id[ (int) $cat['id'] ] = (int) ( is_array( $term ) ? $term['term_id'] : $term );
+				}
+				unset( $cats[ $i ] );
+			}
+		}
+
+		$created = 0;
+		foreach ( $products as $item ) {
+			$minor   = (int) ( ( isset( $item['prices']['currency_minor_unit'] ) ? $item['prices']['currency_minor_unit'] : 2 ) );
+			$divisor = pow( 10, $minor );
+			$regular = isset( $item['prices']['regular_price'] ) && '' !== $item['prices']['regular_price'] ? (float) $item['prices']['regular_price'] / $divisor : (float) ( ( isset( $item['prices']['price'] ) ? $item['prices']['price'] : 0 ) ) / $divisor;
+			$sale    = ! empty( $item['on_sale'] ) && isset( $item['prices']['sale_price'] ) && '' !== $item['prices']['sale_price'] ? (float) $item['prices']['sale_price'] / $divisor : null;
+
+			$product = new \WC_Product_Simple();
+			$product->set_name( wp_strip_all_tags( html_entity_decode( (string) $item['name'] ) ) );
+			$product->set_slug( sanitize_title( (string) ( ( isset( $item['slug'] ) ? $item['slug'] : '' ) ) ) );
+			$product->set_status( 'publish' );
+			$product->set_catalog_visibility( 'visible' );
+			$product->set_description( wp_kses_post( (string) ( ( isset( $item['description'] ) ? $item['description'] : '' ) ) ) );
+			$product->set_short_description( wp_kses_post( (string) ( ( isset( $item['short_description'] ) ? $item['short_description'] : '' ) ) ) );
+			$product->set_regular_price( wc_format_decimal( $regular, $minor ) );
+			if ( null !== $sale && $sale < $regular ) {
+				$product->set_sale_price( wc_format_decimal( $sale, $minor ) );
+			}
+			$product->set_stock_status( ! empty( $item['is_in_stock'] ) ? 'instock' : 'outofstock' );
+			if ( isset( $item['id'], $featured_ids[ (int) $item['id'] ] ) ) {
+				$product->set_featured( true );
+			}
+
+			$cat_ids = array();
+			foreach ( (array) ( ( isset( $item['categories'] ) ? $item['categories'] : array() ) ) as $cat ) {
+				if ( isset( $term_by_demo_id[ (int) $cat['id'] ] ) ) {
+					$cat_ids[] = $term_by_demo_id[ (int) $cat['id'] ];
+				}
+			}
+			$product->set_category_ids( $cat_ids );
+
+			$tag_ids = array();
+			foreach ( (array) ( ( isset( $item['tags'] ) ? $item['tags'] : array() ) ) as $tag ) {
+				$t = term_exists( sanitize_title( (string) $tag['slug'] ), 'product_tag' );
+				if ( ! $t ) {
+					$t = wp_insert_term( wp_strip_all_tags( html_entity_decode( (string) $tag['name'] ) ), 'product_tag', array( 'slug' => sanitize_title( (string) $tag['slug'] ) ) );
+				}
+				if ( ! is_wp_error( $t ) ) {
+					$tag_ids[] = (int) ( is_array( $t ) ? $t['term_id'] : $t );
+				}
+			}
+			$product->set_tag_ids( $tag_ids );
+
+			try {
+				$product_id = $product->save();
+			} catch ( \Exception $e ) {
+				continue;
+			}
+			if ( ! $product_id ) {
+				continue;
+			}
+			++$created;
+			update_post_meta( $product_id, $flag_key, true );
+
+			$images = array();
+			foreach ( (array) ( ( isset( $item['images'] ) ? $item['images'] : array() ) ) as $image ) {
+				if ( ! empty( $image['src'] ) ) {
+					$images[] = array(
+						'src' => esc_url_raw( $image['src'] ),
+						'alt' => sanitize_text_field( (string) ( ( isset( $image['alt'] ) ? $image['alt'] : '' ) ) ),
+					);
+				}
+			}
+			if ( $images ) {
+				update_post_meta( $product_id, Image_Sideload_Queue::product_images_key(), $images );
+				Image_Sideload_Queue::enqueue_post( $product_id );
+			}
+		}
+		Image_Sideload_Queue::trigger_async();
+
+		return array(
+			'success'    => true,
+			'products'   => $created,
+			'categories' => count( $term_by_demo_id ),
+		);
 	}
 
 	private static function import_set_home( \WP_REST_Request $req ) {
@@ -543,6 +1087,22 @@ class Rest_Demo_Importer_V2 {
 		wp_send_json( $data );
 	}
 
+	/**
+	 * Sanitise demo content before it is saved.
+	 *
+	 * wp_kses_post() removes <style> tags and keeps their text, which prints
+	 * block CSS (for example the Quick View popup width rule) as visible text on
+	 * every product card. WordPress itself skips this filter for users who have
+	 * the unfiltered_html capability, which includes administrators on a
+	 * normal site, so do the same here. Everyone else keeps the sanitising.
+	 *
+	 * @param string $content Demo post content.
+	 * @return string
+	 */
+	private static function clean_demo_content( $content ) {
+		return current_user_can( 'unfiltered_html' ) ? $content : wp_kses_post( $content );
+	}
+
 	private static function create_post( $data, $type = 'post' ) {
 		$constants                    = Helpers::plugin_constants();
 		$plugin_main_slug             = $constants['plugin_main_slug'];
@@ -560,7 +1120,7 @@ class Rest_Demo_Importer_V2 {
 		// Create post object.
 		$my_post = array(
 			'post_title'   => wp_strip_all_tags( $data['post_title'] ),
-			'post_content' => wp_kses_post( $content ),
+			'post_content' => self::clean_demo_content( $content ),
 			'post_status'  => 'publish',
 			'post_type'    => $type,
 		);
@@ -594,6 +1154,13 @@ class Rest_Demo_Importer_V2 {
 			update_post_meta( $post_id, '_is_' . $plugin_main_function_prefix . '_demo_imported', true );
 			update_post_meta( $post_id, '_' . $plugin_main_function_prefix . '_demo_imported_data', $data );
 
+			// A sample post's featured image arrives as its own key, not in the
+			// content or _meta_data. Remember it before the post is queued below,
+			// so the background pass downloads it and sets the thumbnail.
+			if ( 'post' === $type ) {
+				self::remember_featured_image( $post_id, $data );
+			}
+
 			// Demo content still references the remote demo site's own media
 			// (uploads on its own domain, offloaded to S3/CDN, or a theme's
 			// own bundled assets). Queue this post for the background
@@ -622,6 +1189,46 @@ class Rest_Demo_Importer_V2 {
 		// }
 		// }
 		return $post_id;
+	}
+
+	/**
+	 * Stores a demo post's featured image so Image_Sideload_Queue can download it.
+	 * Does nothing when the demo data has no usable image: posts without a
+	 * featured image, and demo servers that do not send the key.
+	 *
+	 * @param int   $post_id Imported post ID.
+	 * @param array $data    Demo post data; `featured_image` is an array or object
+	 *                       with `src` and `alt`.
+	 * @return void
+	 */
+	private static function remember_featured_image( $post_id, $data ) {
+		if ( empty( $data['featured_image'] ) ) {
+			return;
+		}
+
+		$image = (array) $data['featured_image'];
+		$src   = isset( $image['src'] ) && is_string( $image['src'] ) ? trim( $image['src'] ) : '';
+		if ( ! preg_match( '#^https?://#i', $src ) ) {
+			return;
+		}
+
+		$src = esc_url_raw( $src, array( 'http', 'https' ) );
+		if ( ! wp_parse_url( $src, PHP_URL_HOST ) ) {
+			return;
+		}
+
+		$alt = isset( $image['alt'] ) && is_string( $image['alt'] ) ? sanitize_text_field( $image['alt'] ) : '';
+
+		update_post_meta(
+			$post_id,
+			Image_Sideload_Queue::featured_image_key(),
+			wp_slash(
+				array(
+					'src' => $src,
+					'alt' => $alt,
+				)
+			)
+		);
 	}
 
 	/**
@@ -696,7 +1303,7 @@ class Rest_Demo_Importer_V2 {
 				return $response;
 			}
 
-			$total_pages =! empty( $json_data['headers']['x-total-pages'] ) ? absint( $json_data['headers']['x-total-pages'] ) : 0;
+			$total_pages = ! empty( $json_data['headers']['x-total-pages'] ) ? absint( $json_data['headers']['x-total-pages'] ) : 0;
 			$total_posts = ! empty( $json_data['headers']['x-total-posts'] ) ? absint( $json_data['headers']['x-total-posts'] ) : 0;
 
 			try {
@@ -722,7 +1329,7 @@ class Rest_Demo_Importer_V2 {
 		// Demos without the flag are unaffected.
 		if ( ! empty( $json ) ) {
 			$active_theme_slug = get_stylesheet();
-			$json               = array_values(
+			$json              = array_values(
 				array_filter(
 					(array) $json,
 					function ( $demo ) use ( $active_theme_slug ) {
@@ -743,11 +1350,11 @@ class Rest_Demo_Importer_V2 {
 		// wp_send_json( $json );
 		// Create the response object
 		$response = new \WP_REST_Response( $json );
-		
+
 		// Add a custom header
 		$response->header( 'X-Total-Pages', $total_pages );
 		$response->header( 'X-Total-Posts', $total_posts );
-		
+
 		return $response;
 	}
 
