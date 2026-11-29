@@ -75,6 +75,26 @@ function gutenify_update_global_styles( $new_settings, $new_styles ) {
 }
 
 /**
+ * Whether the current visitor may see the content of a post that a block was
+ * pointed at: published and not locked by a password, or readable by this user.
+ *
+ * @param int $post_id Post ID.
+ *
+ * @return bool
+ */
+function gutenify_can_view_post( $post_id ) {
+	if ( current_user_can( 'edit_post', $post_id ) ) {
+		return true;
+	}
+
+	if ( ! is_post_publicly_viewable( $post_id ) && ! current_user_can( 'read_post', $post_id ) ) {
+		return false;
+	}
+
+	return ! post_password_required( $post_id );
+}
+
+/**
  * Returns the posts for an internal posts.
  *
  * @param array $posts Current posts.
@@ -86,6 +106,13 @@ function gutenify_get_post_info( $posts ) {
 	$formatted_posts = array();
 
 	foreach ( $posts as $post ) {
+
+		// Media attached to a private, draft or password protected post.
+		if ( 'attachment' === $post->post_type && $post->post_parent && get_post( $post->post_parent ) && ! gutenify_can_view_post( $post->post_parent ) ) {
+
+			continue;
+
+		}
 
 		$formatted_post = null;
 
@@ -102,6 +129,13 @@ function gutenify_get_post_info( $posts ) {
 		if ( ! ( $post_excerpt ) ) {
 
 			$post_excerpt = $post->post_content;
+
+		}
+
+		// Never print the text of a password protected post.
+		if ( post_password_required( $post ) ) {
+
+			$post_excerpt = '';
 
 		}
 

@@ -76,8 +76,8 @@ class Menu {
 		// Demo Importer submenu.
 		add_submenu_page(
 			'gutenify',
-			__( 'Gutenify Demo Importer', 'gutenify' ),
-			__( 'Demo Importer', 'gutenify' ),
+			__( 'Gutenify Starter Templates', 'gutenify' ),
+			__( 'Starter Templates', 'gutenify' ),
 			'manage_options',
 			'gutenify-demo-importer',
 			array( $this, 'demo_importer_page_callback' )

@@ -4,7 +4,7 @@
   "name": "gutenify/marquee",
   "category": "gutenify",
   "title": "Marquee",
-  "description": "Continuously scrolling marquee. Add any blocks inside each item — logos, text, images, buttons.",
+  "description": "Continuously scrolling marquee. Add any blocks inside each item: logos, text, images, buttons.",
   "version": "1",
   "keywords": [
     "marquee",

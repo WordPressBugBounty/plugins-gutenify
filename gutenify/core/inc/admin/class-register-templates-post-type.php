@@ -68,6 +68,16 @@ class Register_Templates_Post_Type {
 					$post_type_prefix . '_template_category',
 				),
 				'capability_type'     => 'post',
+				// Templates can appear on every page (popups), so only users who may
+				// edit other people's posts (Editors and up) can create or change them.
+				'capabilities'        => array(
+					'edit_posts'             => 'edit_others_posts',
+					'edit_published_posts'   => 'edit_others_posts',
+					'publish_posts'          => 'edit_others_posts',
+					'delete_posts'           => 'edit_others_posts',
+					'delete_published_posts' => 'edit_others_posts',
+				),
+				'map_meta_cap'        => true,
 				'supports'            => array(
 					'title',
 					'editor',

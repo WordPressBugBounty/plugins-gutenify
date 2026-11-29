@@ -462,58 +462,82 @@ class Rest_Demo_Importer_V2 {
 	/**
 	 * Resolves a path on the demo site to a URL on this site.
 	 *
-	 * @param string   $path  Path after the demo host, no slashes at the ends.
+	 * @param string   $path  Path after the demo host, no slashes at the ends. May
+	 *                        include a query string or fragment, which is kept when
+	 *                        a matching page is found.
 	 * @param string[] $slugs Published page permalinks by slug.
 	 * @param string   $demo  Demo slug (for example beautyzen-store).
 	 * @param string   $theme Active theme slug.
 	 * @return string|null Local URL, or null for paths that are not links to pages (files and system paths).
 	 */
 	private static function localize_demo_path( $path, $slugs, $demo, $theme ) {
+		// A query string or fragment is not part of the page's slug.
+		$suffix = '';
+		if ( preg_match( '/[?#].*$/', $path, $matches ) ) {
+			$suffix = $matches[0];
+			$path   = substr( $path, 0, -strlen( $suffix ) );
+		}
+
 		$not_pages = array( 'wp-content', 'wp-json', 'wp-admin', 'wp-includes' );
 		$segs      = array_values( array_filter( explode( '/', $path ), 'strlen' ) );
 		while ( $segs && ( $segs[0] === $demo || $segs[0] === $theme ) ) {
 			array_shift( $segs );
 		}
 		if ( ! $segs ) {
-			return home_url( '/' );
+			// Keep an anchor on the front page. A query such as ?page_id=12 refers
+			// to the demo's own content, so it is dropped.
+			return home_url( '/' ) . ( 0 === strpos( $suffix, '#' ) ? $suffix : '' );
 		}
 		// Files and WordPress system paths are not page links, wherever they sit on
 		// the demo server: demos also use images from other demo sites, for example
 		// "other-demo/wp-content/uploads/...". Rewriting one of those to a page URL
 		// breaks the image before the queue can download it. Page slugs never
 		// contain a dot, so a last segment ending in ".ext" is a file.
-		$last = preg_replace( '/[?#].*$/', '', end( $segs ) );
-		if ( array_intersect( $segs, $not_pages ) || preg_match( '/\.[a-z0-9]{2,5}$/i', $last ) ) {
+		if ( array_intersect( $segs, $not_pages ) || preg_match( '/\.[a-z0-9]{2,5}$/i', end( $segs ) ) ) {
 			return null;
 		}
 
 		$cand = sanitize_title( $segs[0] );
 		if ( isset( $slugs[ $cand ] ) ) {
-			return $slugs[ $cand ];
+			return self::with_suffix( $slugs[ $cand ], $suffix );
 		}
 		$bare = preg_replace( '/-page$/', '', $cand );
 		if ( isset( $slugs[ $bare ] ) ) {
-			return $slugs[ $bare ];
+			return self::with_suffix( $slugs[ $bare ], $suffix );
 		}
 		foreach ( $slugs as $slug => $url ) {
 			// about -> about-us, contact -> contact-us, and the reverse.
 			if ( 0 === strpos( $slug, $cand . '-' ) || ( strlen( $slug ) >= 3 && 0 === strpos( $cand, $slug . '-' ) ) ) {
-				return $url;
+				return self::with_suffix( $url, $suffix );
 			}
 		}
 		if ( in_array( $cand, array( 'shop', 'store', 'products', 'product', 'product-category', 'product-tag' ), true ) && function_exists( 'wc_get_page_permalink' ) ) {
-			return wc_get_page_permalink( 'shop' );
+			return self::with_suffix( wc_get_page_permalink( 'shop' ), $suffix );
 		}
 		if ( in_array( $cand, array( 'blog', 'journal', 'news', 'articles', 'posts', 'category', 'tag' ), true ) ) {
 			$posts_page = (int) get_option( 'page_for_posts' );
 			if ( $posts_page ) {
-				return get_permalink( $posts_page );
+				return self::with_suffix( get_permalink( $posts_page ), $suffix );
 			}
 			if ( isset( $slugs['journal'] ) ) {
-				return $slugs['journal'];
+				return self::with_suffix( $slugs['journal'], $suffix );
 			}
 		}
 		return home_url( '/' );
+	}
+
+	/**
+	 * Adds a demo link's query string or fragment to a local URL.
+	 *
+	 * @param string $url    Local URL, which may already have a query (plain permalinks).
+	 * @param string $suffix Empty, or starting with "?" or "#".
+	 * @return string
+	 */
+	private static function with_suffix( $url, $suffix ) {
+		if ( 0 === strpos( $suffix, '?' ) && false !== strpos( $url, '?' ) ) {
+			$suffix = '&' . substr( $suffix, 1 );
+		}
+		return $url . $suffix;
 	}
 
 	/**
@@ -750,7 +774,13 @@ class Rest_Demo_Importer_V2 {
 
 		$params = (array) $req->get_params();
 		if ( ! empty( $params['data']['plugin_settings'] ) ) {
-			gutenify_update_settings( $params['data']['plugin_settings'] );
+			$new_settings = (array) $params['data']['plugin_settings'];
+			// Same rule as the settings route: the global code boxes are printed
+			// raw on every page, so they need unfiltered_html.
+			if ( ! current_user_can( 'unfiltered_html' ) ) {
+				unset( $new_settings['global_header_code'], $new_settings['global_body_open_code'], $new_settings['global_footer_code'] );
+			}
+			gutenify_update_settings( $new_settings );
 		}
 		if ( ! empty( $params['data']['plugin_site_options'] ) ) {
 			$options         = (array) $params['data']['plugin_site_options'];
@@ -760,11 +790,14 @@ class Rest_Demo_Importer_V2 {
 			update_option( $plugin_main_function_prefix . '_site_options', $merged_options );
 		}
 
-		if ( ! empty( $params['data']['plugin_admin_global_style'] ) ) {
+		// Global CSS needs edit_css, as in the settings route.
+		$can_edit_css = current_user_can( 'edit_css' );
+
+		if ( $can_edit_css && ! empty( $params['data']['plugin_admin_global_style'] ) ) {
 			update_option( $plugin_main_function_prefix . '_admin_global_style', wp_strip_all_tags( $params['data']['plugin_admin_global_style'] ) );
 		}
 
-		if ( ! empty( $params['data']['plugin_global_style'] ) ) {
+		if ( $can_edit_css && ! empty( $params['data']['plugin_global_style'] ) ) {
 			update_option( $plugin_main_function_prefix . '_global_style', wp_strip_all_tags( $params['data']['plugin_global_style'] ) );
 		}
 		return true;
@@ -1061,7 +1094,11 @@ class Rest_Demo_Importer_V2 {
 		if ( ! empty( $params['data'] ) ) {
 			$posts = $params['data'];
 			foreach ( $posts as $post ) {
-				$post    = (array) $post;
+				$post = (array) $post;
+				// This step only creates templates and template parts.
+				if ( empty( $post['type'] ) || ! in_array( $post['type'], array( 'wp_template', 'wp_template_part' ), true ) ) {
+					continue;
+				}
 				$content = $post['content'];
 				if ( ! empty( $params['importedData']['navigations'] ) ) {
 					$content = self::replace_navigation( $params['importedData']['navigations'], $post['content'] );
@@ -1387,7 +1424,7 @@ class Rest_Demo_Importer_V2 {
 			if ( is_wp_error( $json_data ) ) {
 				return new \WP_Error(
 					'demo_content_unreachable',
-					__( 'Could not reach the demo server. Please try again later.', 'gutenify' ),
+					__( 'Could not reach the starter templates server. Please try again later.', 'gutenify' ),
 					array( 'status' => 502 )
 				);
 			}
@@ -1400,8 +1437,8 @@ class Rest_Demo_Importer_V2 {
 				return new \WP_Error(
 					'demo_content_unavailable',
 					sprintf(
-						/* translators: %d: HTTP status code returned by the demo server. */
-						__( 'The demo server could not provide this demo (HTTP %d).', 'gutenify' ),
+						/* translators: %d: HTTP status code returned by the starter templates server. */
+						__( 'The starter templates server could not provide this starter template (HTTP %d).', 'gutenify' ),
 						$remote_status
 					),
 					array( 'status' => 502 )
@@ -1421,11 +1458,20 @@ class Rest_Demo_Importer_V2 {
 			$theme = sanitize_text_field( trim( $params['slug'] ) );
 			// Never switch to a theme that isn't installed: switch_theme() would
 			// silently leave the site on a broken/missing stylesheet.
-			if ( ! wp_get_theme( $theme )->exists() ) {
+			$theme_object = wp_get_theme( $theme );
+			if ( ! $theme_object->exists() ) {
 				return new \WP_Error(
 					'theme_not_found',
 					__( 'The requested theme is not installed.', 'gutenify' ),
 					array( 'status' => 404 )
+				);
+			}
+			// On multisite a site may only use themes the network allows for it.
+			if ( is_multisite() && ! $theme_object->is_allowed() ) {
+				return new \WP_Error(
+					'theme_not_allowed',
+					__( 'The requested theme is not enabled for this site.', 'gutenify' ),
+					array( 'status' => 403 )
 				);
 			}
 			switch_theme( $theme );

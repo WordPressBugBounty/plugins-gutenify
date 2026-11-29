@@ -24,7 +24,15 @@ function gutenify_block_wc_product_images_slider_resolve_product( $attributes, $
 
 	$product = wc_get_product( $product_id );
 
-	return $product instanceof WC_Product ? $product : null;
+	if ( ! $product instanceof WC_Product ) {
+		return null;
+	}
+
+	// The product ID can come from a block attribute, so it may name an
+	// unpublished product. A variation follows its parent product.
+	$visible_id = $product->is_type( 'variation' ) ? $product->get_parent_id() : $product->get_id();
+
+	return gutenify_can_view_post( $visible_id ) ? $product : null;
 }
 
 /**
@@ -301,9 +309,9 @@ function gutenify_block_wc_product_images_slider_render_block( $block_content, $
 	$css           = '';
 
 	if ( ! empty( $attrs['backgroundGradient'] ) ) {
-		$css .= $root_selector . '{background:' . $attrs['backgroundGradient'] . ';}';
+		$css .= $root_selector . '{background:' . esc_attr( $attrs['backgroundGradient'] ) . ';}';
 	} elseif ( ! empty( $attrs['backgroundColor'] ) ) {
-		$css .= $root_selector . '{background-color:' . $attrs['backgroundColor'] . ';}';
+		$css .= $root_selector . '{background-color:' . esc_attr( $attrs['backgroundColor'] ) . ';}';
 	}
 
 	// Border Color/Width/Radius all live under blockAdvanceOptions.innerBlock
@@ -314,13 +322,13 @@ function gutenify_block_wc_product_images_slider_render_block( $block_content, $
 	$border_css = '';
 
 	if ( ! empty( $inner['borderColor'] ) ) {
-		$border_css .= 'border-color:' . $inner['borderColor'] . ';';
+		$border_css .= 'border-color:' . esc_attr( $inner['borderColor'] ) . ';';
 	}
 
 	if ( ! empty( $inner['borderWidth'] ) && is_array( $inner['borderWidth'] ) ) {
 		foreach ( array( 'top', 'right', 'bottom', 'left' ) as $side ) {
 			if ( ! empty( $inner['borderWidth'][ $side ] ) ) {
-				$border_css .= 'border-' . $side . '-width:' . $inner['borderWidth'][ $side ] . ';';
+				$border_css .= 'border-' . $side . '-width:' . esc_attr( $inner['borderWidth'][ $side ] ) . ';';
 			}
 		}
 	}
@@ -337,7 +345,7 @@ function gutenify_block_wc_product_images_slider_render_block( $block_content, $
 		$radius_css = '';
 
 		if ( is_string( $radius ) ) {
-			$radius_css = 'border-radius:' . $radius . ';';
+			$radius_css = 'border-radius:' . esc_attr( $radius ) . ';';
 		} elseif ( is_array( $radius ) ) {
 			$corner_props = array(
 				'topLeft'     => 'border-top-left-radius',
@@ -347,7 +355,7 @@ function gutenify_block_wc_product_images_slider_render_block( $block_content, $
 			);
 			foreach ( $corner_props as $corner => $prop ) {
 				if ( ! empty( $radius[ $corner ] ) ) {
-					$radius_css .= $prop . ':' . $radius[ $corner ] . ';';
+					$radius_css .= $prop . ':' . esc_attr( $radius[ $corner ] ) . ';';
 				}
 			}
 		}

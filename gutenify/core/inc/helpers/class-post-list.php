@@ -39,7 +39,7 @@ class Post_List {
 			$args['author__in'] = $attributes['query']['authorIds'];
 		}
 
-		if ( ! empty( $attributes['query']['postTypes'] ) && in_array( 'attachment', $attributes['query']['postTypes'] ) ) {
+		if ( ! empty( $attributes['query']['postTypes'] ) && in_array( 'attachment', (array) $attributes['query']['postTypes'], true ) ) {
 			$args['post_status'] = 'inherit';
 
 		}

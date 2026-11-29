@@ -17,13 +17,19 @@ class AOS {
 		wp_enqueue_script( $handle );
 		wp_enqueue_style( $handle );
 
-		wp_add_inline_script(
-			$handle,
-			"document.addEventListener(
+		if ( ! is_admin() ) {
+			wp_add_inline_script(
+				$handle,
+				"document.addEventListener(
 	'DOMContentLoaded',
-	() => setTimeout(() => window.AOS ? window.AOS.init( ) : AOS.init( ), 50)
+	() => setTimeout(() => {
+		if ( document.body && typeof AOS !== 'undefined' ) {
+			window.AOS ? window.AOS.init( ) : AOS.init( );
+		}
+	}, 50)
 )"
-		);
+			);
+		}
 	}
 
 	public static function register_assets() {

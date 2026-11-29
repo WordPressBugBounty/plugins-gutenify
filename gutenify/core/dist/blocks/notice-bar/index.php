@@ -47,9 +47,8 @@ class Notice_Bar{
 		$close_alignment = self::get_position_styles(esc_attr($block['closeBtnAlignment']));
 		$output ='';
 		$cookie_status =!empty($block['enableCookie'])? 'true': 'false';
-		$cookie_time = !empty($block['cookieTime']) ? esc_attr($block['cookieTime']) : '0';
-		$output .= '<div ' . $wrapper_attributes. ' data-enable-cookie='. esc_attr($cookie_status).'
-		data-cookie-time='. esc_attr($cookie_time).'>';
+		$cookie_time = !empty($block['cookieTime']) ? absint($block['cookieTime']) : 0;
+		$output .= '<div ' . $wrapper_attributes . ' data-enable-cookie="' . esc_attr( $cookie_status ) . '" data-cookie-time="' . esc_attr( $cookie_time ) . '">';
 		$output .= $content;
 
 		if (!empty($block['showCloseBtn']) && $block['showCloseBtn'] === true) {

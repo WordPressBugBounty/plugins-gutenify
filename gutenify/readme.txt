@@ -1,140 +1,51 @@
 === Gutenify - Visual Site Builder Blocks & Starter Templates ===
 Contributors: codeyatri, racase, anilbasnet
-Tags: gutenberg blocks, page builder, site builder, block editor, full site editing, woocommerce blocks
-Donate link: https://gutenify.com/
+Tags: starter templates, woocommerce blocks, gutenberg blocks, full site editing, site builder
+Donate link: https://gutenify.com/pricing/
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.9.4
+Stable tag: 1.9.5
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
-Gutenify is a free WordPress plugin with 40+ Gutenberg blocks and ready-made starter templates for building your site visually, without code.
+Starter templates, patterns, and blocks for the WordPress editor, including WooCommerce product carousels and sliders. Build visually, no code.
 
 == Description ==
-[Gutenify - Visual Site Builder & Starter Templates](https://gutenify.com/) is a free collection of advanced Gutenberg blocks and starter templates, fully compatible with WordPress Full Site Editing, to help you build the website you've always wanted.
+[Gutenify](https://gutenify.com/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-intro) is a free collection of starter templates, patterns, and blocks for the WordPress editor. It works with Full Site Editing themes, so you can build pages, headers, and shop sections visually, without writing code.
 
-With 40+ page-building blocks for the WordPress block editor — including WooCommerce blocks, interactive blocks like Popup and Hover Card, and layout blocks like Container and Grid — you can build a complete site quickly, without touching code.
+Import a [starter template](https://gutenify.com/starter-templates/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-starter-templates) to set up a site in a few clicks, drop in ready-made patterns, or build your own layout with Gutenify blocks, including WooCommerce product carousels, product image sliders, and a single product gallery.
 
-> **🏆 [Starter Templates](https://gutenify.com/site-demos/)**
-> Starter Templates are pre built demo that can help setup your site within few clicks in minutes. To use our demo you will have to import our pre-build demos with few simple clicks, after that you will get set of sample pages that can be easily edited by using default WordPress editor. For more info on Starter Templates, checkout our [documentation](https://gutenify.com/documentations/import-demo-templates/)
+> **Starter templates**
+> Starter templates are pre-built sites you can import in a few clicks. After import you get sample pages you can edit in the default WordPress editor. Preview a template before you import it, and take a backup first. [Starter templates documentation](https://gutenify.com/documentations/import-demo-templates/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-starter-templates-docs)
 
-> **🎉 Patterns**
-> Patterns are in built section which can be easily added on page/posts. You can also create your own patterns and add sections accordingly for future use. With the help of patterns, you can easily add pre-built sections to your page in few clicks. For more info on patterns, checkout our [documentation](https://gutenify.com/documentations/what-are-templates-how-do-we-add-templates-in-our-page-posts/)
+> **Patterns**
+> Patterns are ready-made sections you can add to any page or post, or save and reuse later. [Patterns documentation](https://gutenify.com/documentations/what-are-templates-how-do-we-add-templates-in-our-page-posts/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-patterns-docs)
 
-> **📚 Pattern Manager**
-> You can manage your custom patterns in once place and reuse them whenever you want. You can save sections as pattern while you are building page/ posts and categorise them. This gives you ability to filter patterns and reuse them in other posts/ pages.
+> **Pattern manager**
+> Save sections as patterns while you build, organize them, and reuse them on other pages.
 
-Each block from Gutenify offers many customizable flexible option to create unique looking block. Most of the blocks have customizable color options, spacing option, design, border option, margin-padding, additional CSS and much more.
-With Starter Templates, you will be able to import pre built demos that can setup pages in your site instantly.
+Each block includes design controls such as colors, typography, spacing, borders, and additional CSS.
 
-== 💁 Block We Offer ==
-We currently offer the following blocks in our free plugin. A few (noted below) require Gutenify PRO or a supporting theme to activate — everything else is free to use.
+== Blocks ==
+The free plugin includes the blocks below. A few (noted in the list) need Gutenify Pro, or are unlocked automatically when the active theme supports them.
 
-= 👉 Stacking Cards =
-Stacking Cards block allows you to create an engaging, interactive layout where cards dynamically stack on top of each other as the user scrolls down the page. It includes customizable offset, spacing, and multiple stacking animation modes like scale and fade.
+**WooCommerce**
+* Product Carousel, Product Images Slider (Pro or supported theme), Single Product Gallery, Advanced Product Search
 
-= 👉 Countdown Timer =
-Countdown Timer block helps you create urgency and drive conversions by displaying a dynamic countdown clock. Features include customizable styles, evergreen timers (PRO), smart sync, and precise control over the layout and expiration actions.
+**Interactive**
+* Popup (Pro or supported theme), Hover Card (Pro or supported theme), Countdown Timer (evergreen timers in Pro), Stacking Cards, Notice Bar
 
-= 👉 Hover Card =
-Hover Card block lets you build highly interactive cards that reveal more information when users hover or tap over them, with several entrance animations. Perfect for showcasing team members, services, or portfolios with full design control. Available with Gutenify PRO, or unlocked automatically if your theme supports it.
+**Content**
+* Advanced Slider, Post Carousel, Marquee, FAQs, Map, Icon, Buttons, Star Rating, Count Up, Term Thumbnail
 
-= 👉 Popup =
-Popup block adds a trigger button that opens a modal with any blocks inside — great for showing extra content, forms, or offers without leaving the page. Fully customizable trigger button, animations, and modal position. Available with Gutenify PRO, or unlocked automatically if your theme supports it.
-
-= 👉 WooCommerce Product Carousel =
-WooCommerce Product Carousel block allows to display products in slider format. You can control which product to display based on category, tags and other parameters. Also you can do customization on the look.
-
-= 👉 WooCommerce Product List =
-The WooCommerce Product List block displays products in a grid layout. Based on category, tags, and other parameters, you may choose which products to display. You can also personalize the appearance.
-
-= 👉 WooCommerce Product Images Slider =
-Showcase a single product's full image gallery as a rich slider on the product page, with zoom, fullscreen lightbox, thumbnails, and automatic syncing when a shopper picks a different variation. Available with Gutenify PRO, or unlocked automatically if your theme supports it.
-
-= 👉 Advance Slider =
-Showcase beautiful slider on your homepage or any other pages using Slider Block. You can add any block as slider element so you can have almost any type of element as slider. Currently you will only be able to view the slider contents after addition in front end due to limitations of the Block Editor.
-
-= 👉 Post Carousel =
-
-Post Carousel is another great option offered by Gutenify. Showcase your Posts in pretty carousel mode using Post Carousel Block. . You can add columns up to 3, filter orders like A to Z, Z to A, Newest to Oldest or Oldest to newest. Tinker with different settings to achieve unique look.
-
-= 👉 Post List =
-
-Post List block gives your blog page a unique look. With Post List block you can have advanced functionality in backend and frontend. You can also change design as per requirement.
-
-= 👉 Icon =
-
-Want to show an icon in your post/ page or anywhere? Simply add this block and choose from a wide variety of icons, or upload your own image.
-
-= 👉 FAQs =
-
-FAQs block helps you display questions and answers on your website. With accordion functionality you can easily add as many FAQs as you need, and it's also very customizable.
-
-= 👉 Team =
-
-Team is another useful option to introduce your team members. You can add a picture, name, position, and introduction for your team member along with their social media links. You can edit blocks in Styles: Default, Rounded, Borders and Frame, Image Settings: Alt Text, Advanced option for Padding, Margin, HTML Anchor, Additional CSS.
-
-= 👉 Maps =
-
-Maps is a very handy option, you can add your business location just by entering a location or address to drop a pin on a Google map, which will be very convenient for your visitors.
-
-= 👉 Testimonials =
-
-Gutenify offers an option to add testimonials to your website. Testimonials are a great marketing technique to establish trust in your products or services. Adding a testimonial section helps verify your credibility by showing that real people have had a positive experience with your business. You can share your customer's positive feedback along with their photo, and edit layout, image dimensions, text color, and background color of each section.
-
-= 👉 Services =
-
-Services option in Gutenify can be used to show service you offer to your audience. You can customize this section with different settings like Icon Option, Button Options, Text Color, Background Color, Border Color, Border thickness and much more options to make it unique.
-
-= 👉 Buttons =
-
-Buttons is another exciting option offered by Gutenify — add your own uniquely styled button to your page or post. Here you'll find options for colors, typography, and advanced options like padding and margins. Customize it as desired and link your button to any page or post you want to redirect to.
-
-= 👉 Section Title =
-
-Section Title option in Gutenify can be used to create customized section title. You will get 3 title options with many customizable features like Prefix title tag, Title Tag, Suffix Title Tag enable/disable title, color option, Advanced option like padding margin. Additionally you can add you own Additional CSS.
-
-= 👉 Star Rating =
-
-Star Rating option can be used to show rating or review for certain product or service, it will make positive impact towards customers. You can add rating under testimonials too. There are many flexible options like layout, colors border, dimension, padding, block spacing, Additional CSS.
-
-= 👉 Info Box =
-
-Info Box is another option offered by Gutenify, you can add any sort of information along with the picture and description. It also have many flexible customizable features like color, typography, Additional CSS.
-
-= 👉 Grid =
-
-With Grid block you can display any block in grid format. You want to add icons, text, post in grid format? This block will help in very easy way.
-
-= 👉 Container =
-
-Container block is a flexible layout wrapper for grouping any other blocks together, with options to control max width and full-width stretching — a simple building block for structuring your page sections.
-
-= 👉 Gallery Carousel =
-
-Gallery Carousel block turns a set of images into a smooth, customizable carousel — control columns, spacing, autoplay, loop, navigation arrows, and pagination to fit your page.
-
-= 👉 Notice Bar =
-
-Notice Bar block displays a customizable notification or announcement bar on your site — useful for promotions, alerts, or important messages you want every visitor to see.
-
-= 👉 Count Up =
-
-“Count up” block allows numbers incrementally increase from a starting value to an ending value, often animated to highlight statistics or achievements on websites and digital platforms.
-
-> **✨ [Gutenify Pro](https://gutenify.com/pricing/)**
-> If you want more advance features in blocks, Premium Starter Templates and Patterns then checkout our [Gutenify Pro](https://gutenify.com/pricing/), its packed with dozens of cool features inside. With Gutenify Pro you will get:
- - Access to all Pro Starter Templates
- - Access to all Pro Patterns
- - Advanced Blocks
- - Advanced Options
- - & Many more.
+> **[Gutenify Pro](https://gutenify.com/pricing/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-pro-cta)**
+> Upgrade to Gutenify Pro for the full starter template library, Pro patterns, and advanced block options such as Popup, Hover Card, Product Images Slider, and evergreen countdown timers. [See plans](https://gutenify.com/pricing/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-pro-cta).
 
 === Supported Themes ===
-All blocks offered by Gutenify plugin should work with all themes that support core blocks. Our Starter Templates are fully supported by all Full Site Editing themes. For best results, please use themes listed here: [https://gutenify.com/themes/](https://gutenify.com/themes/)
+All blocks offered by Gutenify should work with themes that support core blocks. Our starter templates are fully supported by Full Site Editing themes. For best results, please use the [themes listed on the Gutenify themes page](https://gutenify.com/themes/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-themes).
 
-Currently, following themes fully support Gutenify Plugin:
+Currently, the following themes fully support the Gutenify plugin:
 
 * [Hello Gutenify](https://gutenify.com/themes/hello-gutenify/)
 * [Gutenify University](https://gutenify.com/themes/gutenify-university/)
@@ -148,10 +59,8 @@ Currently, following themes fully support Gutenify Plugin:
 * [Gutenify Finance](https://gutenify.com/themes/gutenify-finance)
 * [Gutenify Photoshot](https://gutenify.com/themes/gutenify-photoshot/)
 
-
-
 = Release Notes: =
-Before updating plugin please check [our latest release notes](https://gutenify.com/release-notes).
+Before updating the plugin, please check [our latest release notes](https://gutenify.com/release-notes/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-release-notes).
 
 == Installation ==
 = Using The WordPress Dashboard =
@@ -173,66 +82,101 @@ Before updating plugin please check [our latest release notes](https://gutenify.
 * Upload the gutenify directory to the /wp-content/plugins/ directory
 * Activate the plugin in the Plugin dashboard
 
-
 == Frequently Asked Questions ==
 = Where do I report security bugs found in this plugin? =
 
-Please report security bugs found in the source code of the Gutenify plugin through the [Patchstack Vulnerability Disclosure  Program](https://patchstack.com/database/vdp/74b1790d-883e-4f78-b4a8-c5b4a4b15046). The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this plugin.
+Please report security bugs found in the source code of the Gutenify plugin through the [Patchstack Vulnerability Disclosure Program](https://patchstack.com/database/vdp/74b1790d-883e-4f78-b4a8-c5b4a4b15046). The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this plugin.
 
-= How to add Blocks in your theme using Gutenify? =
+= Does Gutenify work with WooCommerce? =
+Yes. Gutenify includes WooCommerce blocks such as Product Carousel, Product Images Slider, Single Product Gallery, and Advanced Product Search, and many starter templates are built for shops. WooCommerce must be installed for those blocks and templates to work.
 
-Gutenify Plugin allows you to create your own block sections in your page or post. Here are the steps to add it:
+= Is Gutenify free? What does Pro add? =
+The plugin is free to install from WordPress.org. Gutenify Pro adds the full starter template and pattern library, plus advanced block options. You can preview Pro starter templates from the free plugin. See [Gutenify Pro plans and pricing](https://gutenify.com/pricing/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-faq-pro).
 
-* Install and Activate Gutenify
-* Click on the Page or Post the place where you want to add Gutenify Blocks
-* In Page/Post click on "+" sign, there you will find default blocks option along with Gutenify's options. Gutenify's option is highlighted by Blue color
-* Click on the blocks you want to add in your Page/Post, Click on "Browse All" to see all the blocks and scroll all the way down
-* Select the block you want to add and edit accordingly
-* Finally, click publish to save
-* More info: [https://gutenify.com/documentations/adding-blocks/](https://gutenify.com/documentations/adding-blocks/)
+= Will importing a starter template change my existing site? =
+Importing adds sample pages, styles, and (if you choose) plugins. Always take a backup first. For the most predictable result, import on a new or staging site.
 
-= What Are Patterns? How Do We Add Patterns In Our Page/Posts? =
-Patterns are in built section which can be easily added on page/posts. You can also create your own patterns and add sections accordingly for future use. With the help of patterns, you can easily add pre-built sections to your page in few clicks. Use following steps to add Patterns to your Page/Post.
-* Install and Activate Gutenify
-* Click on any page or post you want to add patterns
-* On top you will find "Import Pattern", you will see lists of patterns
-* Click to choose the patterns you want to add in your pages
-* Click “Publish” to Save
-* More info: [https://gutenify.com/documentations/what-are-templates-how-do-we-add-templates-in-our-page-posts/](https://gutenify.com/documentations/what-are-templates-how-do-we-add-templates-in-our-page-posts/)
+= Do I need Gutenify Pro to use the Popup, Hover Card, and Product Images Slider blocks? =
+These are Pro features, but you do not need to buy Gutenify Pro if your active theme already unlocks them. Otherwise they require an active Gutenify Pro license.
 
-= What are Starter Templates and how to import Starter Templates =
-Gutenify has pre-build Starter Templates for your site which will give your website a base structure. To use our Starter Template you will have to import our pre-build templates with few simple clicks as shown below, after that you will get set of sample pages that can be easily edited by using default WordPress editor.
+= How do I add Gutenify blocks to a page or post? =
 
-Before importing a template to your site, you can preview it to see how your website will look. More templates are available in the premium version, but you can preview those premium templates from the free version too.
+* Install and activate Gutenify
+* Edit the page or post where you want to add a block
+* Click the "+" inserter. Gutenify blocks are highlighted in blue
+* Choose a block, edit it, and publish
+* More info: [documentation on adding blocks](https://gutenify.com/documentations/adding-blocks/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-faq-adding-blocks).
 
-Note: Please take a backup of your site before importing a Starter Template.
-* Install and Activate Gutenify
-* Go to "Gutenify => Demo Importer", there you will find different demos
-* Click on the Demo that matches your site — before importing, we recommend clicking "Demo" first to get an idea of how your theme will look after importing
-( Click the "Demo import" button, it will open a popup, then click "Start Import" to begin the import.)
-* If you change the theme of your WordPress site, please re-import the demo. Changing the theme after importing can cause unwanted design issues.
-* More info: [https://gutenify.com/documentations/import-demo-templates/](https://gutenify.com/documentations/import-demo-templates/)
+= What are patterns, and how do I add them? =
+Patterns are ready-made sections you can add to any page or post. You can also save your own patterns and reuse them later.
 
-= Do I need Gutenify PRO to use the Popup, Hover Card, and Product Images Slider blocks? =
+* Install and activate Gutenify
+* Edit the page or post where you want to add a pattern
+* Use the pattern browser to choose a pattern
+* Click Publish to save
+* More info: [documentation on adding patterns](https://gutenify.com/documentations/what-are-templates-how-do-we-add-templates-in-our-page-posts/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-faq-patterns).
 
-These blocks are PRO features, but you don't need to purchase Gutenify PRO to use them if your active theme declares support for them — many Gutenify-compatible themes unlock these blocks automatically. Otherwise, they require an active Gutenify PRO license.
+= What are starter templates, and how do I import one? =
+Starter templates are pre-built sites that give your site a starting structure. Import one in a few clicks, then edit the sample pages in the default WordPress editor.
 
-[FAQs and documentations](https://gutenify.com/documentations/)
+You can preview a template before you import it. More templates are available in Gutenify Pro, and you can preview those Pro templates from the free plugin too.
 
-== Support ==
-For support, [go to our support page](https://gutenify.com/product-support/).
+Always take a backup of your site before importing a starter template.
+* Install and activate Gutenify
+* Go to Gutenify → Starter Templates
+* Preview the starter template that matches your site, then start the import
+* If you later change your theme, re-import the starter template. Changing the theme after importing can cause design issues.
+* More info: [documentation on importing starter templates](https://gutenify.com/documentations/import-demo-templates/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-faq-starter-templates).
+
+= Where can I get support? =
+Please post in the [WordPress.org support forum](https://wordpress.org/support/plugin/gutenify/) so other users can benefit from the answer. You can also use [Gutenify product support](https://gutenify.com/product-support/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-faq-support).
 
 == Screenshots ==
-1. Gutenify Starter Template
-2. Gutenify Starter Templates
-3. Gutenify Demo import popup
-4. Pattern Gallery
-5. Design settings
+1. Browse the starter templates library and filter by type or category.
+2. Import a starter template in one click with Express Import, or choose a customized import.
+3. Insert ready-made sections and pages from the pattern library without leaving the block editor.
+4. Find all Gutenify blocks together in the block inserter.
+5. Style each Gutenify block with colors, borders, spacing and more from the block settings.
+6. Choose which post types use the block editor from the Gutenify settings screen.
 
 == Upgrade Notice ==
-Before updating plugin please check ["our latest release notes"](http://gutenify.com/).
+Before updating the plugin please check [our latest release notes](https://gutenify.com/release-notes/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-upgrade-notice).
+
+= 1.9.5 =
+Security fixes, updating is recommended. If you use Gutenify PRO, update it to 1.6.5 too. Only Editors and Administrators can edit templates now.
 
 == Changelog ==
+
+= 2026-11-29 - version 1.9.5 =
+* Security: fixed the Post List block allowing a user with the Contributor role or higher to read the titles and content of non-public post types, such as WooCommerce coupon codes. Updating is recommended.
+* Security: fixed the Post List and Post Carousel blocks showing the content of password protected posts to visitors who had not entered the password.
+* Security: fixed a stored cross-site scripting vulnerability in the Notice Bar block that allowed a user with the Contributor role or higher to run scripts for visitors.
+* Security: fixed a cross-site scripting vulnerability in the Popup block that allowed a user with the Contributor role or higher to run scripts when a visitor clicked an element.
+* Security: updated the Magnific Popup library to 1.2.0 (CVE-2024-5647).
+* Security: the product gallery and product images slider blocks no longer show images of draft, private or password protected products to people who cannot view them.
+* Security: the Post List block no longer lists media attached to posts the visitor cannot view.
+* Security: the Demo Importer now requires the unfiltered_html capability to change the global header, body and footer code, creates only templates and template parts in its template step, and on multisite activates only themes allowed for the site.
+* Security: stopped server file paths being printed in the page source.
+* Security: hardened the output of block custom CSS and product images slider styles.
+* Security: changing the global CSS now requires the edit_css capability, in the settings and in the Demo Importer, and font names can no longer add CSS. On multisite, and on sites that disallow unfiltered HTML, administrators without it cannot change this CSS.
+* Changed: only Editors and Administrators can create, edit or delete Gutenify templates.
+* Fixed blocks stored without inner content, as some patterns, templates and imports write them, showing "This block contains unexpected or invalid content" in the editor. The blocks are completed the next time the page is saved.
+* Fixed the Map and Icon blocks breaking when saved by a user without the unfiltered_html capability (Authors, Editors, multisite site admins). Maps saved this way show again. A custom icon that was already removed has to be chosen again; the default star shows until then.
+* Fixed rgb() and hsl() colors in the Popup and Count Up blocks being removed, with an invalid content message, for those users.
+* Fixed an invalid content message for those users on the older Icon block when a link was set.
+* Custom SVG icons saved from this version are cleaned before they are shown: style elements, links, images and animation inside the SVG are removed.
+* Fixed the Demo Importer sending demo links that have a query string or an anchor to the home page or dropping that part.
+* Fixed an editor error in the Animation panel for blocks that have no saved animation settings.
+* Animations are now started only on the front end, not inside the editor.
+* Fixed browser console errors and warnings in the editor caused by invalid SVG attribute names, missing list keys in the Animation and Icon controls, and a deprecated text field setting.
+* Compatibility: while a Gutenify PRO version older than 1.6.5 is active, lightbox titles can still contain HTML, so Advanced Gallery captions display correctly. Update PRO to 1.6.5 to get the Magnific Popup security fix for these titles.
+* Note: after a page with a Map, Icon, Popup or Count Up block is saved with this version, earlier versions of Gutenify may report the block as invalid. Maps and icons saved with this version also do not show in earlier versions.
+* Changed "Site Demos" and "Demo Importer" labels to "Starter Templates".
+* Changed remaining importer wording from "starter site" to "starter template".
+* Fixed icon blocks in imported patterns showing an unexpected or invalid content message.
+* Fixed linked icon blocks losing their front-end link after the post was saved.
+* Fixed a typo on the settings screen and replaced a few user-facing dashes in starter template copy.
+* Updated the WordPress.org banners, screenshots and captions.
 
 = 2026-11-24 - version 1.9.4 =
 * Fixed the Popup block (Quick View) printing its CSS as visible text on the page, for example over the product cards of a shop. The block saved its width, height, radius, shadow, background and button hover colours in a style tag, and WordPress removes style tags when a page is saved by a user without the unfiltered_html capability (Authors, Editors, multisite site admins) or by a security plugin. The block now saves these as inline styles, classes and CSS variables. Existing Popup blocks keep working and are updated the next time they are saved. Pages that already show the text are repaired when they are displayed, and the editor opens those blocks without an invalid content message.

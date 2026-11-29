@@ -64,6 +64,8 @@ class Assets {
 
 		}
 		$defaults       = Helpers::plugin_constants();
+		// Server paths are for PHP only; this data is printed on public pages.
+		unset( $defaults['plugin_main_base_dir'], $defaults['core_base_dir'] );
 		$localized_vars = wp_parse_args( $localized_vars, $defaults );
 
 		// Scrollmagic JS.
@@ -90,7 +92,13 @@ class Assets {
 		wp_register_style( $plugin_main_slug . '-swiper', $plugin_main_base_url . 'assets/css/lib/swiper-bundle.min.css', array(), '6.8.2' );
 
 		// Magnific JS.
-		wp_register_script( 'jquery-magnific-popup', $plugin_main_base_url . 'assets/js/lib/jquery.magnific-popup.js', array( 'jquery' ), '1.1.0', true );
+		wp_register_script( 'jquery-magnific-popup', $plugin_main_base_url . 'assets/js/lib/jquery.magnific-popup.js', array( 'jquery' ), '1.2.0', true );
+
+		// PRO before 1.6.5 gives the lightbox HTML captions, which 1.2.0 prints
+		// as text. Keep the old behaviour only while such a version is active.
+		if ( defined( 'GUTENIFY_PRO_VERSION' ) && version_compare( GUTENIFY_PRO_VERSION, '1.6.5', '<' ) ) {
+			wp_add_inline_script( 'jquery-magnific-popup', 'jQuery.magnificPopup.defaults.allowHTMLInTemplate = true;' );
+		}
 
 		// Magnific style.
 		wp_register_style( 'jquery-magnific-popup', $plugin_main_base_url . 'assets/css/lib/magnific-popup.css', array(), '1.1.0' );

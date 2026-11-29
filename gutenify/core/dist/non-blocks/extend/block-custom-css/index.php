@@ -28,7 +28,7 @@ defined( 'ABSPATH' ) || exit;
  */
 function gutenify_block_custom_css_callback( $block_content, $block, $instance, $block_id ) {
 	// Only proceed if customCss attribute and block_id are present.
-	if ( ! empty( $block['attrs']['customCss'] ) && ! empty( $block_id ) ) {
+	if ( ! empty( $block['attrs']['customCss'] ) && is_string( $block['attrs']['customCss'] ) && ! empty( $block_id ) ) {
 		// Replace $selector in user CSS with the block's unique class.
 		$pattern     = '/\$selector/m';
 		$replacement = '.' . $block_id;
@@ -38,7 +38,9 @@ function gutenify_block_custom_css_callback( $block_content, $block, $instance, 
 		$handle = 'gutenify_' . str_replace( '/', '_', $block['blockName'] ) . '_' . $block_id;
 
 		// Add the custom CSS inline for this block.
-		wp_add_inline_style( $handle, $custom_css );
+		// Stop the value closing the <style> element. WordPress before 6.9 prints
+		// inline styles as they are.
+		wp_add_inline_style( $handle, str_replace( '</', '<\/', $custom_css ) );
 	}
 
 	// Always return the original block content.

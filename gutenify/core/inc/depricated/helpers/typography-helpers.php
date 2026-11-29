@@ -6934,9 +6934,12 @@ function gutenify_add_fonts_to_theme_json( $theme_json ) {
 			$default_font_families_slugs = wp_list_pluck( $default_font_families, 'slug' );
 			foreach ( $plugin_settings['styles']['siteFonts']  as $font ) {
 				if ( ! in_array( $font['value'], $default_font_families_slugs, true ) ) {
+					// The name is written into the global stylesheet: drop the
+					// characters that could end the declaration and add CSS.
+					$label        = preg_replace( '/[{};<>*\\\\]/', '', (string) $font['label'] );
 					$site_fonts[] = array(
-						'fontFamily' => $font['label'],
-						'name'       => $font['label'],
+						'fontFamily' => $label,
+						'name'       => $label,
 						'slug'       => $font['value'],
 					);
 				}

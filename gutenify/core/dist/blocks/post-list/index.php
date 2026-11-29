@@ -20,13 +20,16 @@ defined( 'ABSPATH' ) || exit;
  */
 function gutenify_render_block_post_list( $attributes ) {
 	global $post;
+	// Block attributes are user input: only query post types that are viewable
+	// on the front end, never private ones such as shop_coupon.
+	$post_types = ! empty( $attributes['query']['postTypes'] ) ? array_values( array_filter( (array) $attributes['query']['postTypes'], 'is_post_type_viewable' ) ) : array();
 	$args = array(
 		'posts_per_page'   => ! empty( $attributes['query']['numberOfItems'] ) ? $attributes['query']['numberOfItems'] : 10,
 		'post_status'      => 'publish',
 		'order'            => ! empty( $attributes['query']['order'] ) ? $attributes['query']['order'] : 'desc',
 		'orderby'          => ! empty( $attributes['query']['orderBy'] ) ? $attributes['query']['orderBy'] : 'date',
 		'suppress_filters' => false,
-		'post_type'        => ! empty( $attributes['query']['postTypes'] ) ? (array) $attributes['query']['postTypes'] : 'post',
+		'post_type'        => ! empty( $post_types ) ? $post_types : 'post',
 		'category__in'     => array(),
 		'post__not_in'     => array( get_the_ID() ),
 	);
@@ -50,7 +53,7 @@ function gutenify_render_block_post_list( $attributes ) {
 		$args['author__in'] = $attributes['query']['authorIds'];
 	}
 
-	if ( ! empty( $attributes['query']['postTypes'] ) && in_array( 'attachment', $attributes['query']['postTypes'] ) ) {
+	if ( in_array( 'attachment', $post_types, true ) ) {
 		$args['post_status'] = 'inherit';
 
 	}

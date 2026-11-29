@@ -589,9 +589,22 @@ class Gutenify_Rest extends WP_REST_Controller {
 	public function update_global_styles( WP_REST_Request $request ) {
 		$options = (array) $request->get_params();
 
-		if ( isset( $options['css'] ) ) {
+		if ( isset( $options['css'] ) && is_string( $options['css'] ) ) {
 			// Sanitize CSS at save-time: strip any HTML tags before storing.
-			update_option( 'gutenify_global_style', wp_strip_all_tags( $options['css'] ) );
+			$css = wp_strip_all_tags( $options['css'] );
+
+			// This CSS is printed on every page, so changing it needs edit_css, as
+			// in WordPress itself. The settings page sends it on every save, so
+			// only a changed value is refused.
+			if ( ! current_user_can( 'edit_css' ) && (string) get_option( 'gutenify_global_style', '' ) !== $css ) {
+				return new WP_Error(
+					'rest_cannot_edit_css',
+					__( 'You need the edit_css capability to change the global CSS.', 'gutenify' ),
+					array( 'status' => rest_authorization_required_code() )
+				);
+			}
+
+			update_option( 'gutenify_global_style', $css );
 		}
 
 		return $this->success( $options );
@@ -604,7 +617,7 @@ class Gutenify_Rest extends WP_REST_Controller {
 			$demo_categories = get_transient( 'gutenify_demo_categories', false );
 		}
 		if ( false === $demo_categories ) {
-			$error = $this->error( 'error_demo_categories', __( 'Error listing demo', 'gutenify' ) );
+			$error = $this->error( 'error_demo_categories', __( 'Error listing starter templates', 'gutenify' ) );
 
 			try {
 				$url = 'https://demo.gutenify.com/wp-json/demo-api/v1/get_demo_categories';

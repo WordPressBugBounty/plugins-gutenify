@@ -35,6 +35,11 @@ if ( ! $context_product_id && 'product' === get_post_type() ) {
 }
 $gallery_product    = wc_get_product( $context_product_id );
 
+// The product ID comes from a block attribute, so it may name an unpublished product.
+if ( $gallery_product && ! gutenify_can_view_post( $gallery_product->get_id() ) ) {
+	$gallery_product = false;
+}
+
 if ( ! $gallery_product ) {
 	if ( is_admin() || wp_is_json_request() ) {
 		echo '<p class="gutenify--single-product-gallery__message">' . esc_html__( 'The gallery will appear when this block has a WooCommerce product context.', 'gutenify' ) . '</p>';
