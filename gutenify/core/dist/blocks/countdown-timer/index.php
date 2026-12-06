@@ -210,6 +210,18 @@ function gutenify_countdown_timer_render( $attributes, $content, $block ) {
 	$evg_restart = 'siteLevel' === $storage_level ? ( $site_data['evergreenRestart'] ?? false ) : ( 'blockLevel' === $storage_level ? ( $attributes['evergreenRestart'] ?? false ) : $evg_restart );
 	$evg_restart = filter_var( $evg_restart, FILTER_VALIDATE_BOOLEAN );
 
+	// Block and post meta settings can be saved by Contributors. Only Editors
+	// and up may send visitors to another site; other authors are limited to
+	// this site and the hosts allowed by the allowed_redirect_hosts filter.
+	// The site wide setting needs manage_options, so it is left as it is.
+	if ( ! empty( $redirect_url ) && 'siteLevel' !== $storage_level ) {
+		$redirect_url = esc_url_raw( (string) $redirect_url, array( 'http', 'https' ) );
+		$author_id    = (int) get_post_field( 'post_author', $post_id );
+		if ( '' !== $redirect_url && ( ! $author_id || ! user_can( $author_id, 'edit_others_posts' ) ) ) {
+			$redirect_url = wp_validate_redirect( $redirect_url, '' );
+		}
+	}
+
 	if ( empty( $hide_selector ) && 'hide' === $end_action ) {
 		$hide_selector = '.gutenify-countdown-timer-hide';
 	}
@@ -315,9 +327,14 @@ function gutenify_countdown_timer_render( $attributes, $content, $block ) {
 	}
 	$item_style_attr = $item_border_style ? ' style="' . $item_border_style . '"' : '';
 
+	// Print the wrapper attributes as they are. get_block_wrapper_attributes()
+	// already escapes every value, and running the attribute string through
+	// wp_kses_post() breaks on WP 7.2+: its HTML API kses parser treats the
+	// bare string as text and decodes &quot;, so a value containing a quote
+	// (for example the hide selector) would end the attribute early.
 	ob_start();
 	?>
-	<div <?php echo wp_kses_post( $wrapper_attributes ); ?>>
+	<div <?php echo $wrapper_attributes; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 		<ul<?php echo $ul_style; ?>>
 			<li<?php echo $item_style_attr; ?>>
 				<span class="days"><?php echo esc_html( $init_days ); ?></span>

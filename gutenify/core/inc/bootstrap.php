@@ -33,6 +33,7 @@ $required_files = array(
 	'inc/helpers/class-typography-helpers.php',
 	'inc/class-assets.php',
 	'inc/helpers/class-post-list.php',
+	'inc/helpers/class-block-css-guard.php', // Limits block custom CSS for users without edit_css.
 	'inc/depricated/helpers/typography-helpers.php', // Live: font_families() feeds the admin font picker; see REFACTOR-FINDINGS.md for the "runs on every admin page" optimization still open.
 
 	// WooCommerce support.

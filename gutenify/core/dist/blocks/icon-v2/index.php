@@ -186,10 +186,18 @@ class Icon_v2 {
 	 * Scripts, event handlers, style sheets (the <style> element), links, images, animation, embedded
 	 * HTML and references outside the SVG itself are all removed.
 	 *
+	 * The markup is never edited with regular expressions after wp_kses(). Attributes are read and
+	 * changed through WP_HTML_Tag_Processor, which tokenizes the markup the way a browser does, so
+	 * an attribute value can never be turned into a new attribute or move text into a tag.
+	 *
 	 * @param string $svg Untrusted markup.
 	 * @return string Safe markup, or an empty string if no <svg> remains.
 	 */
 	public static function sanitize_svg( $svg ) {
+		if ( ! is_string( $svg ) || ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
+			return '';
+		}
+
 		$start = stripos( $svg, '<svg' );
 		$end   = strripos( $svg, '</svg>' );
 
@@ -200,46 +208,111 @@ class Icon_v2 {
 		// One <svg> element: drop anything around it.
 		$svg = substr( $svg, $start, $end + 6 - $start );
 
-		// Remove these with their contents, so no code is left behind as text.
+		// Remove these with their contents, so no code is left behind as text. This runs before
+		// wp_kses(), which filters the result again.
 		$svg = preg_replace( '~<(script|style|foreignObject)\b[^>]*>.*?</\1\s*>~is', '', $svg );
+
+		$allowed = self::allowed_svg_tags();
 
 		// Let style attributes keep SVG paint properties while filtering.
 		add_filter( 'safe_style_css', array( __CLASS__, 'allow_svg_styles' ) );
-		$svg = wp_kses( (string) $svg, self::allowed_svg_tags(), array( 'http', 'https' ) );
+		$svg = wp_kses( (string) $svg, $allowed, array( 'http', 'https' ) );
+		$svg = self::filter_svg_attributes( $svg, $allowed );
+		// Filter once more, so the final markup always passes the allowlist.
+		$svg = wp_kses( (string) $svg, $allowed, array( 'http', 'https' ) );
 		remove_filter( 'safe_style_css', array( __CLASS__, 'allow_svg_styles' ) );
 
-		// Only references to elements inside the same document are kept.
-		$svg = preg_replace( '~\s(?:xlink:)?href\s*=\s*"(?!#)[^"]*"~i', '', $svg );
-		$svg = preg_replace_callback(
-			'~\s([a-zA-Z_:][-\w:.]*)\s*=\s*"([^"]*)"~',
-			static function ( $matches ) {
-				$value = html_entity_decode( $matches[2], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		// Check every attribute again on the final markup and restore SVG's own casing.
+		$svg = self::filter_svg_attributes( $svg, $allowed, true );
+
+		if ( '' === $svg || 0 !== stripos( ltrim( $svg ), '<svg' ) ) {
+			return '';
+		}
+
+		return trim( $svg );
+	}
+
+	/**
+	 * Check each attribute of each tag with the HTML API.
+	 *
+	 * Removes attributes that are not on the allowlist for their tag, event handlers, references
+	 * outside the SVG, values that could load a URL, and unsafe class and id values. Returns an empty
+	 * string if a tag outside the allowlist is found, so nothing unexpected is printed.
+	 *
+	 * @param string $svg        Markup already filtered by wp_kses().
+	 * @param array  $allowed    Allowlist in the wp_kses() format.
+	 * @param bool   $camel_case Whether to restore SVG's camelCase attribute names.
+	 * @return string
+	 */
+	private static function filter_svg_attributes( $svg, $allowed, $camel_case = false ) {
+		$processor = new \WP_HTML_Tag_Processor( (string) $svg );
+		$camel     = array();
+		foreach ( self::CAMEL_CASE as $name ) {
+			$camel[ strtolower( $name ) ] = $name;
+		}
+
+		while ( $processor->next_tag() ) {
+			$tag = strtolower( $processor->get_tag() );
+
+			if ( ! isset( $allowed[ $tag ] ) ) {
+				return '';
+			}
+
+			$names = $processor->get_attribute_names_with_prefix( '' );
+			foreach ( (array) $names as $name ) {
+				$name  = strtolower( $name );
+				$value = $processor->get_attribute( $name );
+				$value = is_string( $value ) ? $value : '';
+
+				if ( empty( $allowed[ $tag ][ $name ] ) || 0 === strpos( $name, 'on' ) ) {
+					$processor->remove_attribute( $name );
+					continue;
+				}
+
+				if ( 'href' === $name || 'xlink:href' === $name ) {
+					// Only references to elements inside the same document are kept.
+					if ( ! preg_match( '/^#[A-Za-z_][A-Za-z0-9_.:-]*$/', $value ) ) {
+						$processor->remove_attribute( $name );
+					}
+					continue;
+				}
 
 				// A backslash could spell "url(" with a CSS escape.
 				if ( false !== strpos( $value, '\\' ) || preg_match( '~url\s*\(\s*(?![\'"]?#)~i', $value ) ) {
-					return '';
+					$processor->remove_attribute( $name );
+					continue;
 				}
 
-				return $matches[0];
-			},
-			(string) $svg
-		);
-
-		// wp_kses() lowercases attribute names; put SVG's own casing back.
-		$svg = preg_replace_callback(
-			'~\s(' . implode( '|', array_map( 'strtolower', self::CAMEL_CASE ) ) . ')="~',
-			static function ( $matches ) {
-				foreach ( self::CAMEL_CASE as $name ) {
-					if ( strtolower( $name ) === $matches[1] ) {
-						return ' ' . $name . '="';
+				if ( 'class' === $name ) {
+					$classes = preg_split( '/\s+/', $value, -1, PREG_SPLIT_NO_EMPTY );
+					$classes = array_filter(
+						(array) $classes,
+						static function ( $class_name ) {
+							return (bool) preg_match( '/^[A-Za-z0-9_-]+$/', $class_name );
+						}
+					);
+					if ( empty( $classes ) ) {
+						$processor->remove_attribute( $name );
+					} elseif ( implode( ' ', $classes ) !== $value ) {
+						$processor->set_attribute( $name, implode( ' ', $classes ) );
 					}
+					continue;
 				}
-				return $matches[0];
-			},
-			(string) $svg
-		);
 
-		return false === stripos( (string) $svg, '<svg' ) ? '' : trim( $svg );
+				if ( 'id' === $name && ! preg_match( '/^[A-Za-z_][A-Za-z0-9_.:-]*$/', $value ) ) {
+					$processor->remove_attribute( $name );
+					continue;
+				}
+
+				// wp_kses() lowercases attribute names; put SVG's own casing back.
+				if ( $camel_case && isset( $camel[ $name ] ) ) {
+					$processor->remove_attribute( $name );
+					$processor->set_attribute( $camel[ $name ], $value );
+				}
+			}
+		}
+
+		return $processor->get_updated_html();
 	}
 
 	/**

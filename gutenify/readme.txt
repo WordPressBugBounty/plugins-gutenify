@@ -5,7 +5,7 @@ Donate link: https://gutenify.com/pricing/
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.9.5
+Stable tag: 1.9.6
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -142,10 +142,24 @@ Please post in the [WordPress.org support forum](https://wordpress.org/support/p
 == Upgrade Notice ==
 Before updating the plugin please check [our latest release notes](https://gutenify.com/release-notes/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-upgrade-notice).
 
+= 1.9.6 =
+Security fixes, updating is recommended. Fixes a stored cross-site scripting vulnerability in the Icon block. Contributors can no longer use custom CSS to restyle a whole page or load files from other sites.
+
 = 1.9.5 =
 Security fixes, updating is recommended. If you use Gutenify PRO, update it to 1.6.5 too. Only Editors and Administrators can edit templates now.
 
 == Changelog ==
+
+= 2026-12-05 - version 1.9.6 =
+* Security: fixed a stored cross-site scripting vulnerability in the Icon block (custom SVG icons) that allowed a user with the Contributor role or higher to run scripts for visitors and for administrators who view the page. Custom SVG code is now checked against a list of safe elements and attributes with the WordPress HTML parser before it is shown. Updating is recommended.
+* Security: block custom CSS saved by a user without the edit_css capability (Contributors, Authors, Editors on multisite, and sites that disallow unfiltered HTML) is now scoped to its own block, so it can no longer restyle or hide other parts of the page. @import, image-set() and URLs that load files from other sites are removed from it, and CSS with unbalanced braces is dropped. CSS already saved in a post is not changed.
+* Security: the Countdown Timer block can no longer send visitors to another site when the post was written by a user who cannot edit other people's posts. The redirect after the countdown ends is limited to this site and the hosts allowed by the allowed_redirect_hosts filter. Redirects set by Editors and Administrators, and in the site wide Countdown settings, work as before.
+* Security: the REST API routes for saved Gutenify templates, template kits and template categories now require a logged in user who can edit posts, stay locked whatever letter case the URL uses, and apply to every request method. Before, anyone could read the title and content of saved templates and kits.
+* Security: creating, changing or deleting template kits now requires the Editor role or higher, the same as templates.
+* Fixed the Countdown Timer block losing values that contain quotes, such as a hide selector like [data-x="y"], on WordPress 7.2. The block's wrapper attributes were run through an extra HTML filter that decoded the escaped quotes.
+* Fixed block custom CSS saved by Authors and Contributors stopping to work after the post is saved a second time, and the > child selector not working in it. Values already saved in the broken form now print correctly.
+* Changed: CSS escapes in Author and Contributor custom CSS, such as content:"\201C", are kept as the character they stand for instead of being removed.
+* Changed: the custom CSS filter now also removes @import and remote URLs that were hidden by joining pieces of text.
 
 = 2026-11-29 - version 1.9.5 =
 * Security: fixed the Post List block allowing a user with the Contributor role or higher to read the titles and content of non-public post types, such as WooCommerce coupon codes. Updating is recommended.
