@@ -1,20 +1,20 @@
-=== Gutenify - Visual Site Builder Blocks & Starter Templates ===
+=== Gutenify: Gutenberg Blocks, Patterns & Starter Templates ===
 Contributors: codeyatri, racase, anilbasnet
-Tags: starter templates, woocommerce blocks, gutenberg blocks, full site editing, site builder
+Tags: starter templates, gutenberg blocks, woocommerce blocks, full site editing, block patterns
 Donate link: https://gutenify.com/pricing/
 Requires at least: 6.4
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.9.6
+Stable tag: 1.9.7
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
-Starter templates, patterns, and blocks for the WordPress editor, including WooCommerce product carousels and sliders. Build visually, no code.
+Gutenberg blocks, patterns and starter templates for block themes and Full Site Editing, with WooCommerce product blocks. Build visually, no code.
 
 == Description ==
 [Gutenify](https://gutenify.com/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-intro) is a free collection of starter templates, patterns, and blocks for the WordPress editor. It works with Full Site Editing themes, so you can build pages, headers, and shop sections visually, without writing code.
 
-Import a [starter template](https://gutenify.com/starter-templates/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-starter-templates) to set up a site in a few clicks, drop in ready-made patterns, or build your own layout with Gutenify blocks, including WooCommerce product carousels, product image sliders, and a single product gallery.
+Import a [starter template](https://gutenify.com/starter-templates/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-starter-templates) to set up a site in a few clicks, drop in ready-made patterns, or build your own layout with Gutenify blocks, including WooCommerce product blocks such as the Product Carousel and Single Product Gallery.
 
 > **Starter templates**
 > Starter templates are pre-built sites you can import in a few clicks. After import you get sample pages you can edit in the default WordPress editor. Preview a template before you import it, and take a backup first. [Starter templates documentation](https://gutenify.com/documentations/import-demo-templates/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-starter-templates-docs)
@@ -22,8 +22,8 @@ Import a [starter template](https://gutenify.com/starter-templates/?utm_source=w
 > **Patterns**
 > Patterns are ready-made sections you can add to any page or post, or save and reuse later. [Patterns documentation](https://gutenify.com/documentations/what-are-templates-how-do-we-add-templates-in-our-page-posts/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-patterns-docs)
 
-> **Pattern manager**
-> Save sections as patterns while you build, organize them, and reuse them on other pages.
+> **Pattern library**
+> Browse ready-made patterns in the pattern library and find your own saved patterns under My Patterns.
 
 Each block includes design controls such as colors, typography, spacing, borders, and additional CSS.
 
@@ -37,27 +37,13 @@ The free plugin includes the blocks below. A few (noted in the list) need Guteni
 * Popup (Pro or supported theme), Hover Card (Pro or supported theme), Countdown Timer (evergreen timers in Pro), Stacking Cards, Notice Bar
 
 **Content**
-* Advanced Slider, Post Carousel, Marquee, FAQs, Map, Icon, Buttons, Star Rating, Count Up, Term Thumbnail
+* Advanced Slider, Post Carousel, Marquee, FAQs, Map, Icon, Star Rating, Count Up, Term Thumbnail
 
 > **[Gutenify Pro](https://gutenify.com/pricing/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-pro-cta)**
 > Upgrade to Gutenify Pro for the full starter template library, Pro patterns, and advanced block options such as Popup, Hover Card, Product Images Slider, and evergreen countdown timers. [See plans](https://gutenify.com/pricing/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-pro-cta).
 
 === Supported Themes ===
 All blocks offered by Gutenify should work with themes that support core blocks. Our starter templates are fully supported by Full Site Editing themes. For best results, please use the [themes listed on the Gutenify themes page](https://gutenify.com/themes/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-themes).
-
-Currently, the following themes fully support the Gutenify plugin:
-
-* [Hello Gutenify](https://gutenify.com/themes/hello-gutenify/)
-* [Gutenify University](https://gutenify.com/themes/gutenify-university/)
-* [Gutenify Store](https://gutenify.com/themes/gutenify-store/)
-* [Gutenify Template Kit](https://gutenify.com/themes/gutenify-template-kit/)
-* [Gutenify Magazine](https://gutenify.com/themes/gutenify-magazine/)
-* [Gutenify Business Dark](https://gutenify.com/themes/gutenify-business-dark)
-* [Gutenify Photography](https://gutenify.com/themes/gutenify-photography)
-* [Gutenify Corporate](https://gutenify.com/themes/gutenify-corporate)
-* [Gutenify Agency](https://gutenify.com/themes/gutenify-agency)
-* [Gutenify Finance](https://gutenify.com/themes/gutenify-finance)
-* [Gutenify Photoshot](https://gutenify.com/themes/gutenify-photoshot/)
 
 = Release Notes: =
 Before updating the plugin, please check [our latest release notes](https://gutenify.com/release-notes/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-release-notes).
@@ -142,6 +128,9 @@ Please post in the [WordPress.org support forum](https://wordpress.org/support/p
 == Upgrade Notice ==
 Before updating the plugin please check [our latest release notes](https://gutenify.com/release-notes/?utm_source=wordpress.org&utm_medium=plugin-listing&utm_campaign=gutenify-plugin&utm_content=readme-upgrade-notice).
 
+= 1.9.7 =
+Compatibility and listing update. Tested up to WordPress 7.2, with a refreshed plugin name and description. No changes to blocks or settings.
+
 = 1.9.6 =
 Security fixes, updating is recommended. Fixes a stored cross-site scripting vulnerability in the Icon block. Contributors can no longer use custom CSS to restyle a whole page or load files from other sites.
 
@@ -149,6 +138,10 @@ Security fixes, updating is recommended. Fixes a stored cross-site scripting vul
 Security fixes, updating is recommended. If you use Gutenify PRO, update it to 1.6.5 too. Only Editors and Administrators can edit templates now.
 
 == Changelog ==
+
+= 2026-12-09 - version 1.9.7 =
+* Tested up to WordPress 7.2.
+* Readme and listing copy update: new plugin name and short description, new tags, and the theme list now points to the Gutenify themes page.
 
 = 2026-12-05 - version 1.9.6 =
 * Security: fixed a stored cross-site scripting vulnerability in the Icon block (custom SVG icons) that allowed a user with the Contributor role or higher to run scripts for visitors and for administrators who view the page. Custom SVG code is now checked against a list of safe elements and attributes with the WordPress HTML parser before it is shown. Updating is recommended.

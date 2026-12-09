@@ -1,14 +1,14 @@
 <?php
 /**
- * Plugin Name: Gutenify - Visual Site Builder Blocks & Starter Templates
- * Description: Gutenify - Visual Site Builder Blocks & Starter Templates is a collection of Gutenberg Advance Fullsite Editing Blocks & starter templates that is compatible with WordPress Full Site Editing to help you create the website you always wanted.
+ * Plugin Name: Gutenify: Gutenberg Blocks, Patterns & Starter Templates
+ * Description: Gutenberg blocks, patterns and starter templates for block themes and Full Site Editing, with WooCommerce product blocks. Build visually, no code.
  * Author: Gutenify
  * Author URI: https://www.gutenify.com
  * Plugin URI: https://www.gutenify.com
- * Version: 1.9.6
+ * Version: 1.9.7
  * Text Domain: gutenify
  * Domain Path: /languages
- * Tested up to: 7.1
+ * Tested up to: 7.2
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * License: GPLv3
@@ -22,7 +22,7 @@
 defined('ABSPATH') || exit;
 
 // Define constants.
-define('GUTENIFY_VERSION', '1.9.6');
+define('GUTENIFY_VERSION', '1.9.7');
 define('GUTENIFY_BASE_DIR', plugin_dir_path(__FILE__));
 define('GUTENIFY_BASE_URL', trailingslashit(plugin_dir_url(__FILE__)));
 define('GUTENIFY_BASE_FILE', __FILE__);
